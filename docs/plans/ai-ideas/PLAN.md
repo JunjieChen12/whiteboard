@@ -228,10 +228,11 @@ See IDEA.md Not doing, plus: no streaming of the answer, no cancel button, no re
 
 | # | Objective | Ownership boundary | Lane | Session id | Validation | Status |
 |---|-----------|--------------------|------|-----------|------------|--------|
-| T1 | Server: `ideas.py` (services, ask, IdeaError, three providers) and `main.py` routes `/api/services`, `/api/idea`, with `test_ideas.py` and extended `test_main.py` | `ideas.py`, `main.py`, `test_ideas.py`, `test_main.py`, `reports/T1.md` | standard, gpt-6-luna | wc-f1d21398e6bb-worker | `python3 -m unittest test_main test_ideas -v` | in_progress |
+| T1 | Server: `ideas.py` (services, ask, IdeaError, three providers) and `main.py` routes `/api/services`, `/api/idea`, with `test_ideas.py` and extended `test_main.py` | `ideas.py`, `main.py`, `test_ideas.py`, `test_main.py`, `reports/T1.md` | standard, gpt-6-luna (attempt 2: brief sharpened) | wc-f1d21398e6bb-worker-3 | `python3 -m unittest test_main test_ideas -v` | in_progress |
 | T2 | Page: idea button, picker, panel, whole-drawing PNG export and run logic in `index.html`, per the Spec and the 18 mockups; checked with a fake server and Playwright | `index.html`, `reports/T2.md`, scratch page-check harness | standard, gpt-6-luna | wc-f1d21398e6bb-worker-2 | Playwright check script (Browser + Phone bullets, regressions); `python3 -m unittest test_main` | in_progress |
 
 ## Log
 
 Build accepted: approval 01b52a04-c091-4278-ba3a-c3d8c1387a0b
 - 2026-12-28 — Decomposed into T1 (server) and T2 (page), run in parallel with disjoint files; T2 tests against a fake HTTP server implementing the routes contract, and the sub-lead re-runs its browser check against the real `main.py` with `ideas` faked after both merge.
+- 2026-12-28 — T1 attempt 1 sent back (band: bigger-scout): 200 replies without answer text returned as the idea, IncompleteRead uncaught, negative Content-Length hangs, 413 not received for real oversized bodies, key could reach logs via header ValueError, test gaps. Attempt 2 on a sharpened brief, same tier, same branch (wc-f1d21398e6bb-worker-3).
