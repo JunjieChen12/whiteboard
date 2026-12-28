@@ -229,7 +229,7 @@ See IDEA.md Not doing, plus: no streaming of the answer, no cancel button, no re
 | # | Objective | Ownership boundary | Lane | Session id | Validation | Status |
 |---|-----------|--------------------|------|-----------|------------|--------|
 | T1 | Server: `ideas.py` (services, ask, IdeaError, three providers) and `main.py` routes `/api/services`, `/api/idea`, with `test_ideas.py` and extended `test_main.py` | `ideas.py`, `main.py`, `test_ideas.py`, `test_main.py`, `reports/T1.md` | standard, gpt-6-luna (attempt 2: brief sharpened; attempt 3: effort xhigh) | wc-f1d21398e6bb-worker-4 | `python3 -m unittest test_main test_ideas -v` | done |
-| T2 | Page: idea button, picker, panel, whole-drawing PNG export and run logic in `index.html`, per the Spec and the 18 mockups; checked with a fake server and Playwright | `index.html`, `reports/T2.md`, scratch page-check harness | standard, gpt-6-luna | wc-f1d21398e6bb-worker-2 | Playwright check script (Browser + Phone bullets, regressions); `python3 -m unittest test_main` | in_progress |
+| T2 | Page: idea button, picker, panel, whole-drawing PNG export and run logic in `index.html`, per the Spec and the 18 mockups; checked with a fake server and Playwright | `index.html`, `reports/T2.md`, scratch page-check harness | standard, gpt-6-luna (attempt 2: brief sharpened) | wc-f1d21398e6bb-worker-5 | Playwright check script (Browser + Phone bullets, regressions); `python3 -m unittest test_main` | in_progress |
 
 ## Log
 
@@ -245,3 +245,4 @@ Build accepted: approval 01b52a04-c091-4278-ba3a-c3d8c1387a0b
 - 2026-12-28 — Choice: T1, main.py other POST paths return 404.
 - 2026-12-28 — Choice: T1, main.py oversized body: after deciding 413 the body is read and discarded up to 64 MB so the client receives the 413; beyond that the connection is closed (worker did not list this; seen in attempt-2 review).
 - 2026-12-28 — T1 accepted (band: bigger-scout): attempt 3 (Standard, effort xhigh), 23 tests pass on the merged branch. Its report kept only attempt 3 Cause lines; earlier causes are in commit messages e2c4d81..a76b96b.
+- 2026-12-28 — T2 attempt 1 sent back (band: scout, plus my own screenshot comparison): drawing broken by strokes.forEach(drawStroke), header × dead, empty-board error screen wrong, Try again mid-run starts a concurrent run, keyboard cannot send, 90 s limit not covering the body, phone idea button covers Clear, picker/All three visual differences, packed unreadable code; check.mjs did not assert rendered strokes. Attempt 2 on a sharpened brief, same tier, same branch (wc-f1d21398e6bb-worker-5).
