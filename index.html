@@ -19,7 +19,11 @@
   }
   #toolbar button[aria-pressed="true"] { background: #1f2937; color: #fff; border-color: #1f2937; }
   #toolbar input[type=color] { width: 36px; height: 32px; padding: 0; border: none; background: none; }
-  canvas { display: block; touch-action: none; cursor: crosshair; }
+  #board {
+    display: block; touch-action: none; cursor: crosshair;
+    background-image: radial-gradient(#d4d4d8 1px, transparent 1px); /* dot grid shows movement */
+  }
+  #board.panning { cursor: grab; }
 </style>
 </head>
 <body>
@@ -30,16 +34,23 @@
   <label>Size <input id="size" type="range" min="1" max="40" value="4"></label>
   <button id="undo">Undo</button>
   <button id="clear">Clear</button>
+  <button id="zoom" title="Back to the start at 100%">100%</button>
 </div>
 <canvas id="board" aria-label="Whiteboard drawing area"></canvas>
 <script>
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const $ = id => document.getElementById(id);
-const strokes = []; // each: {color, size, erase, points: [[x, y], ...]}
-let current = null;
-let activePointer = null; // only one finger/pen draws at a time
-let erasing = false;
+const strokes = []; // each: {color, size, erase, points: [[x, y], ...]} in board coordinates
+const view = { x: 0, y: 0, scale: 1 }; // screen = board * scale + (x, y)
+const MIN_ZOOM = 0.1, MAX_ZOOM = 10;
+const pointers = new Map(); // touch/mouse pointers currently down: id -> [screenX, screenY]
+let current = null, activePointer = null, strokeStart = 0;
+let gesture = null; // two-finger pan/zoom: {dist, mid}
+let panPointer = null, panLast = null; // mouse pan (middle button or Space + drag)
+let spaceDown = false, erasing = false;
+
+const toBoard = (sx, sy) => [(sx - view.x) / view.scale, (sy - view.y) / view.scale];
 
 function resize() {
   const dpr = window.devicePixelRatio || 1;
@@ -47,7 +58,6 @@ function resize() {
   canvas.height = innerHeight * dpr;
   canvas.style.width = innerWidth + 'px';
   canvas.style.height = innerHeight + 'px';
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   redraw();
 }
 
@@ -68,27 +78,103 @@ function drawStroke(s) {
   ctx.stroke();
 }
 
+// shortcut: redraws every stroke on each change; fine for hundreds of strokes, add tiling/culling if big boards get slow.
 function redraw() {
+  const dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * view.x, dpr * view.y);
   strokes.forEach(drawStroke);
+  const g = 24 * view.scale;
+  canvas.style.backgroundSize = `${g}px ${g}px`;
+  canvas.style.backgroundPosition = `${view.x}px ${view.y}px`;
+  $('zoom').textContent = Math.round(view.scale * 100) + '%';
+}
+
+// Zoom by `factor`, keeping the board point under screen point (sx, sy) still.
+function zoomAt(sx, sy, factor) {
+  const scale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, view.scale * factor));
+  view.x = sx - (sx - view.x) * scale / view.scale;
+  view.y = sy - (sy - view.y) * scale / view.scale;
+  view.scale = scale;
+}
+
+function pinchInfo() {
+  const [[ax, ay], [bx, by]] = [...pointers.values()];
+  return { dist: Math.hypot(bx - ax, by - ay), mid: [(ax + bx) / 2, (ay + by) / 2] };
+}
+
+function endStroke(keep) {
+  if (current && !keep) strokes.splice(strokes.indexOf(current), 1);
+  current = activePointer = null;
 }
 
 canvas.addEventListener('pointerdown', e => {
-  if (current) return;
-  activePointer = e.pointerId;
   canvas.setPointerCapture(e.pointerId);
-  current = { color: $('color').value, size: +$('size').value, erase: erasing, points: [[e.offsetX, e.offsetY]] };
+  if (e.pointerType === 'mouse' && (e.button === 1 || (e.button === 0 && spaceDown))) {
+    e.preventDefault();
+    panPointer = e.pointerId; panLast = [e.offsetX, e.offsetY];
+    return;
+  }
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (pointers.size === 2) {
+    // A second finger means move/zoom. Drop a stroke the first finger only just began;
+    // keep one that was already being drawn.
+    endStroke(performance.now() - strokeStart > 300);
+    gesture = pinchInfo();
+    redraw();
+    return;
+  }
+  if (pointers.size > 2 || current || gesture) return;
+  activePointer = e.pointerId;
+  strokeStart = performance.now();
+  current = { color: $('color').value, size: +$('size').value / view.scale, erase: erasing,
+              points: [toBoard(e.offsetX, e.offsetY)] };
   strokes.push(current);
-  drawStroke(current);
-});
-canvas.addEventListener('pointermove', e => {
-  if (!current || e.pointerId !== activePointer) return;
-  current.points.push([e.offsetX, e.offsetY]);
   redraw();
 });
-const end = e => { if (e.pointerId === activePointer) current = activePointer = null; };
+
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId === panPointer) {
+    view.x += e.offsetX - panLast[0]; view.y += e.offsetY - panLast[1];
+    panLast = [e.offsetX, e.offsetY];
+    redraw();
+    return;
+  }
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (gesture && pointers.size === 2) {
+    const now = pinchInfo();
+    view.x += now.mid[0] - gesture.mid[0];
+    view.y += now.mid[1] - gesture.mid[1];
+    if (gesture.dist > 0) zoomAt(now.mid[0], now.mid[1], now.dist / gesture.dist);
+    gesture = now;
+    redraw();
+    return;
+  }
+  if (current && e.pointerId === activePointer) {
+    current.points.push(toBoard(e.offsetX, e.offsetY));
+    redraw();
+  }
+});
+
+const end = e => {
+  if (e.pointerId === panPointer) { panPointer = null; return; }
+  if (!pointers.delete(e.pointerId)) return;
+  if (e.pointerId === activePointer) endStroke(true);
+  if (pointers.size < 2) gesture = null; // lifting one finger of a pinch does not start drawing
+};
 canvas.addEventListener('pointerup', end);
 canvas.addEventListener('pointercancel', end);
+canvas.addEventListener('auxclick', e => e.preventDefault()); // middle-click must not paste/open things
+
+// Mouse wheel and trackpad pinch zoom around the cursor.
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)));
+  redraw();
+}, { passive: false });
 
 function setTool(erase) {
   erasing = erase;
@@ -107,8 +193,16 @@ onPress('pen', () => setTool(false));
 onPress('eraser', () => setTool(true));
 onPress('undo', undo);
 onPress('clear', () => { if (strokes.length && confirm('Clear the whole board?')) { strokes.length = 0; redraw(); } });
+onPress('zoom', () => { Object.assign(view, { x: 0, y: 0, scale: 1 }); redraw(); });
 addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
+  // Space held = move the board; on a focused button Space still presses it.
+  if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLInputElement)) {
+    e.preventDefault(); spaceDown = true; canvas.classList.add('panning');
+  }
+});
+addEventListener('keyup', e => {
+  if (e.code === 'Space') { spaceDown = false; canvas.classList.remove('panning'); }
 });
 addEventListener('resize', resize);
 resize();
