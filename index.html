@@ -194,10 +194,14 @@ onPress('eraser', () => setTool(true));
 onPress('undo', undo);
 onPress('clear', () => { if (strokes.length && confirm('Clear the whole board?')) { strokes.length = 0; redraw(); } });
 onPress('zoom', () => { Object.assign(view, { x: 0, y: 0, scale: 1 }); redraw(); });
+// Space held = move the board. A clicked control keeps focus, so only a control
+// reached with Tab keeps Space for itself (pressing it).
+let tabbedTo = false;
+addEventListener('pointerdown', () => { tabbedTo = false; }, true);
 addEventListener('keydown', e => {
+  if (e.key === 'Tab') tabbedTo = true;
   if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
-  // Space held = move the board; on a focused button Space still presses it.
-  if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLInputElement)) {
+  if (e.code === 'Space' && !(tabbedTo && e.target.matches('button, input'))) {
     e.preventDefault(); spaceDown = true; canvas.classList.add('panning');
   }
 });
