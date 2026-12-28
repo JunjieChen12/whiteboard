@@ -267,3 +267,4 @@ Build accepted: approval 01b52a04-c091-4278-ba3a-c3d8c1387a0b
 - 2026-12-28 — Choice: T2, index.html: service options: four equal columns on desktop (pair on a second row), two columns on phones.
 - 2026-12-28 — Choice: T2, index.html: while Try again looks up services, the lookup message shows inside the disabled Try again button.
 - 2026-12-28 — T2 accepted (band: bigger-scout): attempt 5 (Heavy, effort xhigh); check.mjs 47/47 on my rerun, unit tests pass on the merged branch.
+- 2026-12-28 — Verification attempt 1 (gemini-3.8-flash-high): PASS on 34b6d80, no gaps; 0 rare paths.
