@@ -2,7 +2,10 @@
 slug: ai-ideas
 date: 2026-12-28
 implemented-by: "T1 server: standard gpt-6-luna (attempts 1-2), standard gpt-6-luna effort xhigh (attempt 3); T2 page: standard gpt-6-luna (attempts 1-2), standard gpt-6-luna effort xhigh (attempt 3), heavy gpt-6.2-sol (attempt 4), heavy gpt-6.2-sol effort xhigh (attempt 5); sub-lead claude-opus-5-5"
-verified-by: []
+verified-by:
+  - round: 1
+    lane: gemini-3.8-flash-high (top tier)
+    checks: gpt-6-luna / gpt-6.2-sol (T1, T2)
 ---
 
 # Completion Report — Turn drawings into ideas with AI
@@ -169,3 +172,5 @@ None in the plan.
 - The comparison checkpoint for T2's screenshots shows the entries as unavailable; supplying them through intake was refused. The captures are at the path above.
 
 ## Remediation rounds
+
+None. Verification attempt 1 (gemini-3.8-flash-high) on `34b6d80`: VERDICT PASS, no gaps. It ran the unit tests (23 OK) and its own Playwright checks against the real `main.py` with only `ideas` faked, and compared the phone and desktop screenshots with the mockups (`/tmp/wc-1000/ed67ae438c22/wc-scratch-HdcNVP/shots/`). Non-blocking notes it made: unused `import http.client` in `main.py`; `Math.ceil` in `makeImage()` could rarely give 1569 px; an empty OpenAI `output_text` does not fall back to `output[]`; small cosmetic differences from the mockups (no mini spinner, "Waiting for the previous service to finish." wording, error text colour, no ↻ glyph).
