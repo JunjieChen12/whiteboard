@@ -1,5 +1,6 @@
 """Server-side AI providers for whiteboard ideas."""
 import base64
+import http.client
 import json
 import os
 import urllib.error
@@ -41,7 +42,7 @@ def _instruction(mode):
             'line ending in ":" before a list as its subheading; no tables or markdown. If the drawing is unclear, say what you can make out in "saw" and give your best guess.')
 
 
-def _provider_error(body):
+def _provider_error(body, key=""):
     raw = body.decode("utf-8", errors="replace")
     try:
         value = json.loads(raw)
@@ -50,25 +51,39 @@ def _provider_error(body):
             raw = msg
     except (ValueError, TypeError):
         pass
+    if key:
+        raw = raw.replace(key, "[key]")
     return raw[:200]
 
 
 def _extract(service_id, value):
+    if not isinstance(value, dict):
+        return ""
     if service_id == "claude":
-        return "".join(item.get("text", "") for item in value.get("content", []) if isinstance(item, dict) and item.get("type") == "text")
+        content = value.get("content")
+        if not isinstance(content, list):
+            return ""
+        return "".join(item["text"] for item in content if isinstance(item, dict) and item.get("type") == "text" and isinstance(item.get("text"), str))
     if service_id == "openai":
         if isinstance(value.get("output_text"), str):
             return value["output_text"]
-        return "".join(item.get("text", "") for output in value.get("output", []) if isinstance(output, dict)
-                       for item in output.get("content", []) if isinstance(item, dict) and item.get("type") == "output_text")
-    return "".join(item.get("text", "") for item in value.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                   if isinstance(item, dict) and isinstance(item.get("text"), str))
+        outputs = value.get("output")
+        if not isinstance(outputs, list):
+            return ""
+        return "".join(item["text"] for output in outputs if isinstance(output, dict)
+                       for content in [output.get("content")] if isinstance(content, list)
+                       for item in content if isinstance(item, dict) and item.get("type") == "output_text" and isinstance(item.get("text"), str))
+    candidates = value.get("candidates")
+    if not isinstance(candidates, list) or not candidates or not isinstance(candidates[0], dict):
+        return ""
+    content = candidates[0].get("content")
+    if not isinstance(content, dict) or not isinstance(content.get("parts"), list):
+        return ""
+    return "".join(item["text"] for item in content["parts"] if isinstance(item, dict) and isinstance(item.get("text"), str))
 
 
 def _answer(raw, name):
     raw = raw.strip()
-    if not raw:
-        raise IdeaError("ai_error", f"{name} couldn't answer: ")
     candidate = raw
     if candidate.startswith("```"):
         lines = candidate.splitlines()
@@ -89,7 +104,9 @@ def ask(service, mode, png_bytes):
     key = os.environ.get(config["key"], "").strip()
     if not key:
         raise IdeaError("not_set_up", "No AI key is set up on the server. Ask the person who runs this whiteboard to add one.")
-    model = os.environ.get(config["model_env"], config["model"])
+    model = os.environ.get(config["model_env"], "").strip() or config["model"]
+    if any((ord(char) < 32 and char != "\t") or ord(char) == 127 or ord(char) > 255 for char in key):
+        raise IdeaError("rejected", f"The {name} key on the server was not accepted.")
     data = base64.b64encode(png_bytes).decode("ascii")
     instruction = _instruction(mode)
     if service == "claude":
@@ -113,7 +130,7 @@ def ask(service, mode, png_bytes):
             body = response.read()
     except urllib.error.HTTPError as exc:
         try:
-            message = _provider_error(exc.read())
+            message = _provider_error(exc.read(), key)
         finally:
             exc.close()
         if exc.code in (401, 403):
@@ -121,16 +138,14 @@ def ask(service, mode, png_bytes):
         if exc.code == 429:
             raise IdeaError("busy", f"{name} is busy or the account hit its limit. Try again in a minute.")
         raise IdeaError("ai_error", f"{name} couldn't answer: {message}")
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        if isinstance(exc, urllib.error.URLError) and isinstance(exc.reason, TimeoutError):
-            pass
+    except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
         raise IdeaError("unreachable", f"{name} can't be reached right now. Check the server connection and try again.")
     try:
         value = json.loads(body.decode("utf-8"))
         raw = _extract(service, value)
-    except (ValueError, TypeError, KeyError, IndexError, AttributeError):
-        raw = _provider_error(body)
+    except (ValueError, TypeError, UnicodeDecodeError):
+        raw = ""
     if not raw.strip():
-        message = _provider_error(body)
-        raise IdeaError("ai_error", f"{name} couldn't answer: {message[:200]}")
+        message = _provider_error(body, key)
+        raise IdeaError("ai_error", f"{name} couldn't answer: {message}")
     return _answer(raw, name)

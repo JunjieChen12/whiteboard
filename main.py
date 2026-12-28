@@ -1,5 +1,6 @@
 """Serve the whiteboard. Run: python3 main.py [port], then open http://localhost:8000"""
 import functools
+import http.client
 import http.server
 import pathlib
 import base64
@@ -31,12 +32,27 @@ def make_server(port=8000):
             if self.path != "/api/idea":
                 self.send_error(404)
                 return
+            raw_length = self.headers.get("Content-Length")
             try:
-                length = int(self.headers.get("Content-Length", "0"))
+                if raw_length is None:
+                    raise ValueError
+                length = int(raw_length)
             except ValueError:
                 self._json(400, {"error": "bad_request", "message": "The request body is invalid."})
                 return
+            if length < 0:
+                self._json(400, {"error": "bad_request", "message": "The request body is invalid."})
+                return
             if length > 8 * 1024 * 1024:
+                if length <= 64 * 1024 * 1024:
+                    remaining = length
+                    while remaining:
+                        chunk = self.rfile.read(min(65536, remaining))
+                        if not chunk:
+                            break
+                        remaining -= len(chunk)
+                else:
+                    self.close_connection = True
                 self._json(413, {"error": "too_big", "message": "The drawing is too big to send."})
                 return
             try:
@@ -55,7 +71,7 @@ def make_server(port=8000):
             try:
                 answer = ideas.ask(service, mode, png)
             except ideas.IdeaError as exc:
-                status = {"not_set_up": 503, "rejected": 502, "busy": 429, "unreachable": 504, "ai_error": 502}.get(exc.kind, 502)
+                status = {"not_set_up": 503, "rejected": 502, "busy": 429, "unreachable": 504, "ai_error": 502}[exc.kind]
                 self._json(status, {"error": exc.kind, "message": exc.message})
                 return
             self._json(200, {"service": service, "title": answer["title"], "saw": answer["saw"], "idea": answer["idea"]})

@@ -1,4 +1,5 @@
 import base64
+import http.client
 import json
 import os
 import socket
@@ -53,6 +54,7 @@ class IdeasTests(unittest.TestCase):
                 self.assertEqual(request.full_url, expected_urls[service])
                 self.assertEqual(timeout, 60)
                 body = json.loads(request.data)
+                self.assertEqual(request.get_header("Content-type"), "application/json")
                 if service == "claude":
                     self.assertEqual(request.get_header("X-api-key"), "test-key-123")
                     self.assertEqual(request.get_header("Anthropic-version"), "2026-10-21")
@@ -74,9 +76,30 @@ class IdeasTests(unittest.TestCase):
                     instruction = parts[1]["text"]
                 self.assertIn("How it could work", instruction)
                 self.assertIn('"title"', instruction)
+                if service == "claude": self.assertEqual(body["max_tokens"], 1024)
+                elif service == "openai": self.assertEqual(body["max_output_tokens"], 1024)
+                else:
+                    self.assertEqual(body["generationConfig"]["maxOutputTokens"], 1024)
+                    self.assertEqual(parts[0]["inline_data"]["mime_type"], "image/png")
+                self.assertEqual(ideas._instruction("product"), instruction)
+
+    def test_default_models_and_blank_override(self):
+        for service, expected in [("claude", "claude-sonnet-5-6"), ("openai", "gpt-6-luna"), ("gemini", "gemini-helium")]:
+            with self.subTest(service=service):
+                env_key = ideas.SERVICES[service]["key"]
+                override = ideas.SERVICES[service]["model_env"]
+                _, (request, _) = self.call_fake(service, self.response_for(service, self.RAW), {env_key: "test-key-123", override: "  "})
+                body = json.loads(request.data)
+                model = body.get("model") or request.full_url.split("/models/")[1].split(":")[0]
+                self.assertEqual(model, expected)
 
     def test_modes_have_specific_instruction_text(self):
-        expected = {"product": "a product idea it suggests", "story": "a short story or scene", "plan": "a step-by-step plan", "explain": "a clear explanation"}
+        expected = {
+            "product": 'This is a picture of a hand-drawn whiteboard sketch. Reply with only a JSON object with three string fields: "title" (a short title, under 10 words), "saw" (one or two sentences on what you see in the drawing) and "idea" (a product idea it suggests: what it is, who it\'s for, then the line \'How it could work:\' and a short list; under 200 words). In "idea", use short paragraphs, lines starting with "- " for lists, and a short line ending in ":" before a list as its subheading; no tables or markdown. If the drawing is unclear, say what you can make out in "saw" and give your best guess.',
+            "story": 'This is a picture of a hand-drawn whiteboard sketch. Reply with only a JSON object with three string fields: "title" (a short title, under 10 words), "saw" (one or two sentences on what you see in the drawing) and "idea" (a short story or scene inspired by it; under 250 words). In "idea", use short paragraphs, lines starting with "- " for lists, and a short line ending in ":" before a list as its subheading; no tables or markdown. If the drawing is unclear, say what you can make out in "saw" and give your best guess.',
+            "plan": 'This is a picture of a hand-drawn whiteboard sketch. Reply with only a JSON object with three string fields: "title" (a short title, under 10 words), "saw" (one or two sentences on what you see in the drawing) and "idea" (a step-by-step plan it describes, as a list). In "idea", use short paragraphs, lines starting with "- " for lists, and a short line ending in ":" before a list as its subheading; no tables or markdown. If the drawing is unclear, say what you can make out in "saw" and give your best guess.',
+            "explain": 'This is a picture of a hand-drawn whiteboard sketch. Reply with only a JSON object with three string fields: "title" (a short title, under 10 words), "saw" (one or two sentences on what you see in the drawing) and "idea" (a clear explanation of the diagram or chart: its parts and what it means). In "idea", use short paragraphs, lines starting with "- " for lists, and a short line ending in ":" before a list as its subheading; no tables or markdown. If the drawing is unclear, say what you can make out in "saw" and give your best guess.',
+        }
         for mode, phrase in expected.items():
             with self.subTest(mode=mode):
                 seen = []
@@ -87,7 +110,7 @@ class IdeasTests(unittest.TestCase):
                     return Response(None)
                 with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key-123"}), patch.object(ideas, "urlopen", side_effect=fake):
                     ideas.ask("claude", mode, self.PNG)
-                self.assertIn(phrase, seen[0])
+                self.assertEqual(seen[0], expected[mode])
 
     def test_answer_formats_and_provider_extraction(self):
         cases = [(self.RAW, {"title": "Title", "saw": "Seen", "idea": "Idea"}),
@@ -122,6 +145,38 @@ class IdeasTests(unittest.TestCase):
                 with self.assertRaises(ideas.IdeaError) as caught: ideas.ask("claude", "product", self.PNG)
                 self.assertEqual(caught.exception.kind, "unreachable")
                 self.assertNotIn("test-key-123", caught.exception.message)
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key-123"}), patch.object(ideas, "urlopen", side_effect=http.client.IncompleteRead(b"partial")):
+            with self.assertRaises(ideas.IdeaError) as caught: ideas.ask("claude", "product", self.PNG)
+        self.assertEqual(caught.exception.kind, "unreachable")
+
+    def test_exact_provider_error_messages(self):
+        expected = {401: "The Claude key on the server was not accepted.",
+                    429: "Claude is busy or the account hit its limit. Try again in a minute.",
+                    500: "Claude couldn't answer: upstream detail"}
+        for status, message in expected.items():
+            def fail(request, timeout): raise urllib.error.HTTPError(request.full_url, status, "failed", {}, __import__("io").BytesIO(b'{"error":{"message":"upstream detail"}}'))
+            with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key-123"}), patch.object(ideas, "urlopen", side_effect=fail):
+                with self.assertRaises(ideas.IdeaError) as caught: ideas.ask("claude", "product", self.PNG)
+            self.assertEqual(caught.exception.message, message)
+
+    def test_malformed_successes_are_ai_errors(self):
+        samples = [b"<html>not json</html>", b'{"candidates":[]}', b'{"content":null}', b'{"output":[]}']
+        for body in samples:
+            with self.subTest(body=body), patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key-123"}), patch.object(ideas, "urlopen", return_value=FakeResponse(body)):
+                with self.assertRaises(ideas.IdeaError) as caught: ideas.ask("claude", "product", self.PNG)
+                self.assertEqual(caught.exception.kind, "ai_error")
+                self.assertEqual(caught.exception.message, "Claude couldn't answer: " + body.decode()[:200])
+
+    def test_invalid_key_rejected_before_network_and_echo_redacted(self):
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "bad\nsecret"}), patch.object(ideas, "urlopen") as opener:
+            with self.assertRaises(ideas.IdeaError) as caught: ideas.ask("claude", "product", self.PNG)
+        self.assertEqual(caught.exception.kind, "rejected")
+        self.assertEqual(caught.exception.message, "The Claude key on the server was not accepted.")
+        opener.assert_not_called()
+        body = b'{"error":{"message":"bad-secret echoed"}}'
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "bad-secret"}), patch.object(ideas, "urlopen", side_effect=lambda req, timeout: (_ for _ in ()).throw(urllib.error.HTTPError(req.full_url, 500, "failed", {}, __import__("io").BytesIO(body)))):
+            with self.assertRaises(ideas.IdeaError) as caught: ideas.ask("claude", "product", self.PNG)
+        self.assertEqual(caught.exception.message, "Claude couldn't answer: [key] echoed")
 
     def test_empty_answer_is_ai_error(self):
         for service in ideas.SERVICE_IDS:
@@ -129,6 +184,18 @@ class IdeasTests(unittest.TestCase):
                 with self.assertRaises(ideas.IdeaError) as caught:
                     self.call_fake(service, self.response_for(service, "  "), {ideas.SERVICES[service]["key"]: "test-key-123"})
                 self.assertEqual(caught.exception.kind, "ai_error")
+                expected_body = json.dumps(self.response_for(service, "  "))
+                self.assertEqual(caught.exception.message, ideas.SERVICES[service]["name"] + " couldn't answer: " + expected_body)
+
+    def test_provider_parts_join(self):
+        samples = {
+            "claude": {"content": [{"type": "text", "text": '{"title":"A",'}, {"type": "text", "text": '"saw":"B","idea":"C"}'}]},
+            "openai": {"output": [{"content": [{"type": "output_text", "text": '{"title":"A",'}]}, {"content": [{"type": "output_text", "text": '"saw":"B","idea":"C"}'}]}]},
+            "gemini": {"candidates": [{"content": {"parts": [{"text": '{"title":"A",'}, {"text": '"saw":"B","idea":"C"}'}]}}]},
+        }
+        for service, sample in samples.items():
+            answer, _ = self.call_fake(service, sample, {ideas.SERVICES[service]["key"]: "test-key-123"})
+            self.assertEqual(answer, {"title": "A", "saw": "B", "idea": "C"})
 
 
 if __name__ == "__main__": unittest.main()

@@ -1,5 +1,7 @@
 import base64
 import json
+import os
+import http.client
 import threading
 import unittest
 import urllib.error
@@ -36,13 +38,16 @@ class ServerTests(unittest.TestCase):
             return response.status, response.headers.get_content_type(), json.loads(response.read()) if path.startswith("/api/") else response.read().decode()
 
     def test_services_are_listed_without_keys(self):
-        with patch.object(ideas, "services", return_value=[{"id": "claude", "name": "Claude", "ready": True},
-                                                             {"id": "openai", "name": "ChatGPT", "ready": False},
-                                                             {"id": "gemini", "name": "Gemini", "ready": False}]):
+        keys = {"ANTHROPIC_API_KEY": "fake-claude", "OPENAI_API_KEY": "", "GEMINI_API_KEY": "fake-gemini"}
+        with patch.dict(os.environ, keys, clear=True), patch.object(ideas, "ask"):
             status, content_type, result = self.request("/api/services")
         self.assertEqual((status, content_type), (200, "application/json"))
-        self.assertEqual(len(result["services"]), 3)
-        self.assertNotIn("key", json.dumps(result).lower())
+        self.assertEqual(result["services"], [{"id": "claude", "name": "Claude", "ready": True},
+                                                {"id": "openai", "name": "ChatGPT", "ready": False},
+                                                {"id": "gemini", "name": "Gemini", "ready": True}])
+        for key in keys.values():
+            if key: self.assertNotIn(key, json.dumps(result))
+        self.assertFalse(any("key" in field.lower() for service in result["services"] for field in service))
 
     def test_bad_inputs(self):
         good = {"service": "claude", "mode": "product", "image": base64.b64encode(b"\x89PNG\r\n\x1a\ncontents").decode()}
@@ -54,14 +59,25 @@ class ServerTests(unittest.TestCase):
                 status, content_type, result = self.request("/api/idea", body)
                 self.assertEqual((status, content_type, result["error"]), (400, "application/json", "bad_request"))
 
-    def test_oversize_body_is_rejected_before_read(self):
-        req = urllib.request.Request(self.base + "/api/idea", data=b"{}", method="POST",
-                                     headers={"Content-Length": str(8 * 1024 * 1024 + 1), "Content-Type": "application/json"})
+    def test_oversize_body_gets_413_after_real_body_is_sent(self):
+        req = urllib.request.Request(self.base + "/api/idea", data=b" " * (9 * 1024 * 1024), method="POST",
+                                     headers={"Content-Type": "application/json"})
         with self.assertRaises(urllib.error.HTTPError) as caught:
-            urllib.request.urlopen(req)
+            urllib.request.urlopen(req, timeout=10)
         with caught.exception as response:
             self.assertEqual(response.status, 413)
             self.assertEqual(json.loads(response.read()), {"error": "too_big", "message": "The drawing is too big to send."})
+
+    def test_missing_and_negative_content_length_are_400(self):
+        for headers in [[], [("Content-Length", "-1")]]:
+            conn = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=3)
+            conn.putrequest("POST", "/api/idea")
+            for name, value in headers: conn.putheader(name, value)
+            conn.endheaders()
+            response = conn.getresponse()
+            self.assertEqual(response.status, 400)
+            self.assertEqual(json.loads(response.read()), {"error": "bad_request", "message": "The request body is invalid."})
+            conn.close()
 
     def test_error_statuses_and_success(self):
         image = b"\x89PNG\r\n\x1a\ncontents"
@@ -99,6 +115,10 @@ class ServerTests(unittest.TestCase):
         status, _, body = self.request("/")
         self.assertEqual(status, 200)
         self.assertIn('<canvas id="board"', body)
+
+    def test_other_post_path_is_404(self):
+        status, _, body = self.request("/not-a-route", {})
+        self.assertEqual(status, 404)
 
 
 if __name__ == "__main__":
