@@ -10,6 +10,7 @@ import sys
 import ideas
 
 ROOT = pathlib.Path(__file__).parent
+ERROR_STATUS = {"not_set_up": 503, "rejected": 502, "busy": 429, "unreachable": 504, "ai_error": 502}
 
 
 def make_server(port=8000):
@@ -71,7 +72,7 @@ def make_server(port=8000):
             try:
                 answer = ideas.ask(service, mode, png)
             except ideas.IdeaError as exc:
-                status = {"not_set_up": 503, "rejected": 502, "busy": 429, "unreachable": 504, "ai_error": 502}[exc.kind]
+                status = ERROR_STATUS[exc.kind]
                 self._json(status, {"error": exc.kind, "message": exc.message})
                 return
             self._json(200, {"service": service, "title": answer["title"], "saw": answer["saw"], "idea": answer["idea"]})

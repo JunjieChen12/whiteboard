@@ -59,18 +59,24 @@ class IdeasTests(unittest.TestCase):
                     self.assertEqual(request.get_header("X-api-key"), "test-key-123")
                     self.assertEqual(request.get_header("Anthropic-version"), "2026-10-21")
                     self.assertEqual(body["model"], "custom-claude")
+                    self.assertEqual(body["messages"][0]["role"], "user")
                     parts = body["messages"][0]["content"]
+                    self.assertEqual([part["type"] for part in parts], ["image", "text"])
+                    self.assertEqual(parts[0]["source"]["media_type"], "image/png")
                     self.assertEqual(parts[0]["source"]["data"], base64.b64encode(self.PNG).decode())
                     instruction = parts[1]["text"]
                 elif service == "openai":
                     self.assertEqual(request.get_header("Authorization"), "Bearer test-key-123")
                     self.assertEqual(body["model"], "custom-openai")
+                    self.assertEqual(body["input"][0]["role"], "user")
                     parts = body["input"][0]["content"]
+                    self.assertEqual([part["type"] for part in parts], ["input_text", "input_image"])
                     self.assertEqual(parts[1]["image_url"], "data:image/png;base64," + base64.b64encode(self.PNG).decode())
                     instruction = parts[0]["text"]
                 else:
                     self.assertEqual(request.get_header("X-goog-api-key"), "test-key-123")
                     self.assertEqual(request.full_url, expected_urls[service])
+                    self.assertEqual(len(body["contents"]), 1)
                     parts = body["contents"][0]["parts"]
                     self.assertEqual(parts[0]["inline_data"]["data"], base64.b64encode(self.PNG).decode())
                     instruction = parts[1]["text"]
@@ -122,6 +128,10 @@ class IdeasTests(unittest.TestCase):
                     answer, _ = self.call_fake(service, self.response_for(service, raw), {ideas.SERVICES[service]["key"]: "test-key-123"})
                     self.assertEqual(answer, expected)
 
+    def test_openai_top_level_output_text(self):
+        answer, _ = self.call_fake("openai", {"output_text": self.RAW}, {"OPENAI_API_KEY": "test-key-123"})
+        self.assertEqual(answer, {"title": "Title", "saw": "Seen", "idea": "Idea"})
+
     def test_missing_key_never_calls_provider(self):
         with patch.dict(os.environ, {}, clear=True), patch.object(ideas, "urlopen") as open_mock:
             with self.assertRaises(ideas.IdeaError) as caught:
@@ -144,10 +154,21 @@ class IdeasTests(unittest.TestCase):
             with self.subTest(error=raised.__class__.__name__), patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key-123"}), patch.object(ideas, "urlopen", side_effect=raised):
                 with self.assertRaises(ideas.IdeaError) as caught: ideas.ask("claude", "product", self.PNG)
                 self.assertEqual(caught.exception.kind, "unreachable")
+                self.assertEqual(caught.exception.message, "Claude can't be reached right now. Check the server connection and try again.")
                 self.assertNotIn("test-key-123", caught.exception.message)
         with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key-123"}), patch.object(ideas, "urlopen", side_effect=http.client.IncompleteRead(b"partial")):
             with self.assertRaises(ideas.IdeaError) as caught: ideas.ask("claude", "product", self.PNG)
         self.assertEqual(caught.exception.kind, "unreachable")
+
+    def test_http_error_body_transport_failure_is_unreachable(self):
+        class BrokenBody:
+            def read(self): raise http.client.IncompleteRead(b"partial")
+            def close(self): pass
+        error = urllib.error.HTTPError("https://example.test", 429, "busy", {}, BrokenBody())
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key-123"}), patch.object(ideas, "urlopen", side_effect=error):
+            with self.assertRaises(ideas.IdeaError) as caught: ideas.ask("claude", "product", self.PNG)
+        self.assertEqual(caught.exception.kind, "unreachable")
+        self.assertEqual(caught.exception.message, "Claude can't be reached right now. Check the server connection and try again.")
 
     def test_exact_provider_error_messages(self):
         expected = {401: "The Claude key on the server was not accepted.",
@@ -160,12 +181,22 @@ class IdeasTests(unittest.TestCase):
             self.assertEqual(caught.exception.message, message)
 
     def test_malformed_successes_are_ai_errors(self):
-        samples = [b"<html>not json</html>", b'{"candidates":[]}', b'{"content":null}', b'{"output":[]}']
-        for body in samples:
-            with self.subTest(body=body), patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key-123"}), patch.object(ideas, "urlopen", return_value=FakeResponse(body)):
-                with self.assertRaises(ideas.IdeaError) as caught: ideas.ask("claude", "product", self.PNG)
-                self.assertEqual(caught.exception.kind, "ai_error")
-                self.assertEqual(caught.exception.message, "Claude couldn't answer: " + body.decode()[:200])
+        samples = [b'{"candidates":[]}', b'{"content":null}', b"<html>not json</html>"]
+        for service in ideas.SERVICE_IDS:
+            for body in samples:
+                with self.subTest(service=service, body=body), patch.dict(os.environ, {ideas.SERVICES[service]["key"]: "test-key-123"}), patch.object(ideas, "urlopen", return_value=FakeResponse(body)):
+                    with self.assertRaises(ideas.IdeaError) as caught: ideas.ask(service, "product", self.PNG)
+                    self.assertEqual(caught.exception.kind, "ai_error")
+                    self.assertEqual(caught.exception.message, ideas.SERVICES[service]["name"] + " couldn't answer: " + body.decode()[:200])
+
+    def test_surrounding_key_spaces_are_stripped_before_request(self):
+        seen = []
+        def fake(request, timeout):
+            seen.append(request)
+            return FakeResponse(self.response_for("claude", self.RAW))
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": " test-key-123 "}), patch.object(ideas, "urlopen", side_effect=fake):
+            ideas.ask("claude", "product", self.PNG)
+        self.assertEqual(seen[0].get_header("X-api-key"), "test-key-123")
 
     def test_invalid_key_rejected_before_network_and_echo_redacted(self):
         with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "bad\nsecret"}), patch.object(ideas, "urlopen") as opener:

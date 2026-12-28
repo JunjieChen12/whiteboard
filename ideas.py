@@ -9,6 +9,7 @@ import urllib.request
 urlopen = urllib.request.urlopen
 
 SERVICE_IDS = ("claude", "openai", "gemini")
+ERROR_KINDS = ("not_set_up", "rejected", "busy", "unreachable", "ai_error")
 MODES = {
     "product": "a product idea it suggests: what it is, who it's for, then the line 'How it could work:' and a short list; under 200 words",
     "story": "a short story or scene inspired by it; under 250 words",
@@ -82,7 +83,7 @@ def _extract(service_id, value):
     return "".join(item["text"] for item in content["parts"] if isinstance(item, dict) and isinstance(item.get("text"), str))
 
 
-def _answer(raw, name):
+def _answer(raw):
     raw = raw.strip()
     candidate = raw
     if candidate.startswith("```"):
@@ -125,12 +126,19 @@ def ask(service, mode, png_bytes):
         payload = {"contents": [{"parts": [{"inline_data": {"mime_type": "image/png", "data": data}}, {"text": instruction}]}],
                    "generationConfig": {"maxOutputTokens": 1024}}
     request = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
+
+    def read_body(response):
+        try:
+            return response.read()
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
+            raise IdeaError("unreachable", f"{name} can't be reached right now. Check the server connection and try again.") from None
+
     try:
         with urlopen(request, timeout=60) as response:
-            body = response.read()
+            body = read_body(response)
     except urllib.error.HTTPError as exc:
         try:
-            message = _provider_error(exc.read(), key)
+            message = _provider_error(read_body(exc), key)
         finally:
             exc.close()
         if exc.code in (401, 403):
@@ -142,10 +150,11 @@ def ask(service, mode, png_bytes):
         raise IdeaError("unreachable", f"{name} can't be reached right now. Check the server connection and try again.")
     try:
         value = json.loads(body.decode("utf-8"))
-        raw = _extract(service, value)
-    except (ValueError, TypeError, UnicodeDecodeError):
+    except ValueError:
         raw = ""
+    else:
+        raw = _extract(service, value)
     if not raw.strip():
         message = _provider_error(body, key)
         raise IdeaError("ai_error", f"{name} couldn't answer: {message}")
-    return _answer(raw, name)
+    return _answer(raw)

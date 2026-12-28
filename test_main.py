@@ -9,6 +9,7 @@ import urllib.request
 from unittest.mock import patch
 
 import ideas
+import main
 from main import make_server
 
 
@@ -82,7 +83,11 @@ class ServerTests(unittest.TestCase):
     def test_error_statuses_and_success(self):
         image = b"\x89PNG\r\n\x1a\ncontents"
         payload = {"service": "claude", "mode": "product", "image": base64.b64encode(image).decode()}
-        for kind, expected in [("not_set_up", 503), ("rejected", 502), ("busy", 429), ("unreachable", 504), ("ai_error", 502)]:
+        expected_statuses = {"not_set_up": 503, "rejected": 502, "busy": 429, "unreachable": 504, "ai_error": 502}
+        self.assertEqual(main.ERROR_STATUS, expected_statuses)
+        self.assertEqual(set(main.ERROR_STATUS), set(ideas.ERROR_KINDS))
+        for kind in ideas.ERROR_KINDS:
+            expected = expected_statuses[kind]
             with self.subTest(kind=kind), patch.object(ideas, "ask", side_effect=ideas.IdeaError(kind, "provider said no")):
                 status, _, result = self.request("/api/idea", payload)
                 self.assertEqual((status, result), (expected, {"error": kind, "message": "provider said no"}))
