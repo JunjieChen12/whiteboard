@@ -168,6 +168,17 @@ See IDEA.md Not doing, plus: no streaming of the answer, no cancel button, no re
 | mechanics | minor | Route tests fake `ideas.ask`, so a bytes/base64 mix-up could pass | upheld | One end-to-end route test with only `urlopen` faked |
 | mechanics | minor | Failed services lookup never recovers without reload | upheld | Decision 12; "unknown" state re-asked on open and Try again |
 
+### Round 2 — 2026-12-28
+
+**Lanes:** intent lens (claude); mechanics lens (other family); cross-family: yes.
+
+**Input:** `554aeb9` (PLAN.md at that commit). **State:** reserved.
+
+**Changed since Round 1:** diff `47069ef..554aeb9 -- docs/plans/ai-ideas/PLAN.md`. Decisions 10–12; `ideas.py`: `ask` returns `{title, saw, idea}`, new JSON instruction and Answer format, mockup wording for `not_set_up` and `unreachable`; `main.py`: 200 body is `{service, title, saw, idea}`; Page section rewritten (toolbar opens only, picker's primary button sends, visible-ink check, 90 s / 10 s page limits, unknown services retry, result layout, Try again / Try another style / Close behaviour); Validation rewritten (end-to-end route test, lighter browser checks).
+
+| Lane | Reported | Finding | Lead verdict | Resolution |
+|------|----------|---------|--------------|------------|
+
 ## Implementation Tasks
 
 | # | Objective | Ownership boundary | Lane | Session id | Validation | Status |
