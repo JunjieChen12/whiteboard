@@ -99,7 +99,7 @@ function setTool(erase) {
 // swallow the next tap's click while they settle the swipe gesture.
 // Keyboard presses still arrive as click with detail 0.
 function onPress(id, fn) {
-  $(id).addEventListener('pointerup', fn);
+  $(id).addEventListener('pointerup', e => { if (e.button === 0) fn(); }); // main button/touch only
   $(id).addEventListener('click', e => { if (e.detail === 0) fn(); });
 }
 const undo = () => { strokes.pop(); redraw(); };
