@@ -95,12 +95,20 @@ function setTool(erase) {
   $('pen').setAttribute('aria-pressed', !erase);
   $('eraser').setAttribute('aria-pressed', erase);
 }
-$('pen').onclick = () => setTool(false);
-$('eraser').onclick = () => setTool(true);
-$('undo').onclick = () => { strokes.pop(); redraw(); };
-$('clear').onclick = () => { if (strokes.length && confirm('Clear the whole board?')) { strokes.length = 0; redraw(); } };
+// Act on the finger/mouse release itself: after a quick swipe, touch browsers can
+// swallow the next tap's click while they settle the swipe gesture.
+// Keyboard presses still arrive as click with detail 0.
+function onPress(id, fn) {
+  $(id).addEventListener('pointerup', fn);
+  $(id).addEventListener('click', e => { if (e.detail === 0) fn(); });
+}
+const undo = () => { strokes.pop(); redraw(); };
+onPress('pen', () => setTool(false));
+onPress('eraser', () => setTool(true));
+onPress('undo', undo);
+onPress('clear', () => { if (strokes.length && confirm('Clear the whole board?')) { strokes.length = 0; redraw(); } });
 addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $('undo').onclick(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
 });
 addEventListener('resize', resize);
 resize();
