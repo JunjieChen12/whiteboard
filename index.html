@@ -24,10 +24,137 @@
     background-image: radial-gradient(#d4d4d8 1px, transparent 1px); /* dot grid shows movement */
   }
   #board.panning { cursor: grab; }
+  #ideaButton { white-space:nowrap; background:#1f2937!important; color:#fff!important; border-color:#1f2937!important; font-weight:700; }
+  #ideaPanel { display:none; position:fixed; z-index:5; right:0; top:0; height:100%; width:390px; padding:26px 25px 20px; overflow:auto; background:#fff; border-left:1px solid #e5e7eb; box-shadow:-8px 0 28px #00000010; color:#202124; }
+  #ideaPanel.open { display:block; }
+  #ideaPanel header { display:flex; justify-content:space-between; align-items:flex-start; padding-bottom:20px; border-bottom:1px solid #eee; }
+  #ideaPanel h1 { margin:0; font-size:20px; line-height:1.25; font-weight:650; }
+  #ideaPanel h2 { margin:8px 0 18px; font-size:21px; line-height:1.25; letter-spacing:-.02em; }
+  .idea-kicker,.idea-eyebrow { color:#777; font-size:11px; font-weight:700; letter-spacing:.09em; margin:0 0 5px; }
+  .idea-close { border:0; background:transparent; color:#666; font-size:25px; line-height:1; cursor:pointer; }
+  .idea-body { padding-top:22px; }
+  .provider-note { font-size:11px; color:#888; margin-top:-2px; }
+  .provider-options { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:5px; margin-top:7px; }
+  .provider-options:has(:nth-child(4)) { grid-auto-flow:row; grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .provider { padding:7px 9px; border:1px solid #d9dade; border-radius:8px; color:#525761; background:white; font-size:12px; cursor:pointer; }
+  .provider[data-service=pair] { grid-column:1 / -1; }
+  .provider.selected { background:#f1f3f5; border-color:#465164; color:#202733; box-shadow:0 0 0 1px #465164 inset; }
+  .style-list { display:grid; gap:8px; margin:10px 0 16px; }
+  .style-option { display:flex; align-items:center; gap:12px; text-align:left; background:#fff; padding:11px 12px; border:1px solid #dedee2; border-radius:10px; cursor:pointer; }
+  .style-option.selected { border-color:#495362; background:#f7f8fa; box-shadow:0 0 0 1px #495362 inset; }
+  .radio { width:17px; height:17px; border-radius:50%; border:1.5px solid #999; flex:none; }
+  .selected .radio { border:5px solid #293241; }
+  .style-option b { font-size:14px; font-weight:620; }
+  .style-option small { display:block; font-size:12px; color:#777; margin-top:2px; }
+  .idea-primary { width:100%; justify-content:center; padding:12px; border:0; border-radius:9px; background:#1f2937; color:white; font:600 14px system-ui; cursor:pointer; }
+  .idea-primary:disabled { opacity:.55; }
+  .idea-panel-foot { display:flex; justify-content:space-between; align-items:center; margin-top:20px; }
+  .idea-secondary { border:1px solid #ccc; border-radius:8px; background:#fff; padding:9px 11px; font:13px system-ui; cursor:pointer; }
+  .idea-text-button { border:0; background:none; padding:12px; color:#596273; font:13px system-ui; cursor:pointer; }
+  .idea-error-foot { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; }
+  .idea-error-foot .idea-primary { grid-column:1 / -1; }
+  .idea-error-foot .idea-text-button { justify-self:center; }
+  .idea-empty-foot { display:grid; grid-template-columns:1fr; gap:4px; }
+  .idea-empty-foot .idea-text-button { justify-self:center; }
+  .idea-thinking { text-align:center; padding:58px 4px 30px; }
+  .idea-progress { height:5px; background:#eceef0; border-radius:4px; margin:35px 10px 13px; overflow:hidden; }
+  .idea-progress-fill { width:58%; height:100%; background:#596579; border-radius:4px; }
+  .idea-spinner { width:34px; height:34px; border:3px solid #e5e7eb; border-top-color:#364152; border-radius:50%; margin:18px auto; animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .idea-muted { color:#888; font-size:12px; line-height:1.5; }
+  .idea-copy { color:#60646c; font-size:14px; line-height:1.5; margin:0 0 22px; }
+  .idea-error-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:50%; background:#fff4e8; color:#9a5a1b; font-weight:700; margin:22px 0 15px; }
+  .result-badge { display:inline-block; background:#f1f2f4; color:#555; padding:6px 8px; border-radius:6px; font-size:10px; font-weight:750; letter-spacing:.1em; }
+  .idea-result-title { margin:16px 0 22px!important; font-size:24px!important; line-height:1.25; }
+  .idea-section-label { color:#737780; font-size:10px; letter-spacing:.12em; font-weight:750; margin:16px 0 8px; }
+  .idea-seen { padding:14px; background:#f7f7f8; border-radius:10px; margin:14px 0 20px; font-size:13px; line-height:1.5; color:#50545b; }
+  .idea-card { border:1px solid #e3e4e7; border-radius:10px; padding:14px; font-size:13px; line-height:1.55; color:#555; }
+  .idea-card p { margin:0 0 12px; }
+  .idea-card ul { margin:7px 0; padding-left:19px; }
+  .idea-lead { margin:0 0 14px; font-size:15px; line-height:1.5; }
+  .multi-intro { color:#666; font-size:13px; line-height:1.4; margin:-8px 0 15px; }
+  .service-stack { display:grid; gap:10px; }
+  .service-card { border:1px solid #e0e2e6; border-radius:11px; padding:12px; }
+  .service-card.active { border-color:#8893a2; background:#fafbfc; }
+  .service-top { display:flex; justify-content:space-between; margin-bottom:8px; }
+  .service-name { font-size:12px; font-weight:750; letter-spacing:.06em; color:#384252; }
+  .service-status { font-size:10px; font-weight:650; color:#69717d; background:#f1f2f4; border-radius:10px; padding:4px 7px; }
+  .service-status.failure { color:#92521c; background:#fff4e8; }
+  .service-card h3 { font-size:14px; margin:2px 0 5px; }
+  .service-card p { font-size:12px; line-height:1.4; color:#59606a; margin:0; }
+  #tools { display:contents; }
+  @media(min-width:601px) { body:has(#ideaPanel.open) #toolbar { left:calc((100% - 390px)/2); max-width:calc(100% - 410px); } }
+  @media(max-width:600px) {
+    .provider-options:has(:nth-child(4)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #toolbar {
+      pointer-events:none;
+      top:8px;
+      left:8px;
+      right:8px;
+      transform:none;
+      flex-direction:column;
+      background:transparent;
+      border:0;
+      padding:0;
+      box-shadow:none;
+      gap:8px;
+    }
+    #toolbar > * { pointer-events:auto; }
+    #tools {
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      width:100%;
+      border:1px solid #ddd;
+      background:#f4f4f5;
+      border-radius:12px;
+      box-shadow:0 2px 8px #0001;
+      justify-content:space-between;
+      gap:4px;
+      padding:6px 7px;
+    }
+    #toolbar button { padding:6px 7px; font-size:12px; }
+    #toolbar label { font-size:12px; }
+    #ideaButton {
+      font-size:13px!important;
+      padding:9px 13px!important;
+    }
+    #ideaPanel {
+      top:auto;
+      bottom:0;
+      left:0;
+      right:0;
+      width:100%;
+      height:60%;
+      border:0;
+      border-radius:18px 18px 0 0;
+      padding:11px 22px 18px;
+      box-shadow:0 -8px 28px #0002;
+    }
+    #ideaPanel[data-state="picker"],
+    #ideaPanel[data-state="result"],
+    #ideaPanel[data-state="multi"] { height:84%; }
+    #ideaPanel[data-state="thinking"] { height:54%; }
+    #ideaPanel[data-state="error"],
+    #ideaPanel[data-state="empty"] { height:60%; }
+    #ideaPanel header { padding-bottom:15px; }
+    .idea-body { padding-top:16px; }
+    #ideaPanel h1 { font-size:18px; }
+    #ideaPanel h2 { font-size:19px; }
+    .idea-result-title { margin:10px 0 13px!important; font-size:21px!important; }
+    .style-list { gap:7px; margin:8px 0 12px; }
+    .style-option { padding:9px 10px; }
+    .style-option small { font-size:11px; }
+    .idea-thinking { padding:21px 4px 10px; }
+    .idea-progress { margin-top:22px; }
+    .idea-seen,.idea-card { padding:11px; }
+  }
+
 </style>
 </head>
 <body>
 <div id="toolbar" role="toolbar" aria-label="Drawing tools">
+  <div id="tools">
   <button id="pen" aria-pressed="true">Pen</button>
   <button id="eraser" aria-pressed="false">Eraser</button>
   <label>Colour <input id="color" type="color" value="#111111"></label>
@@ -35,8 +162,11 @@
   <button id="undo">Undo</button>
   <button id="clear">Clear</button>
   <button id="zoom" title="Back to the start at 100%">100%</button>
+  </div>
+  <button id="ideaButton">✦ Turn this into an idea</button>
 </div>
 <canvas id="board" aria-label="Whiteboard drawing area"></canvas>
+<aside id="ideaPanel" aria-label="Whiteboard AI"><header><div><div class="idea-kicker">WHITEBOARD AI</div><h1 id="panelTitle">Turn this into an idea</h1></div><button class="idea-close" data-action="close" aria-label="Close">×</button></header><div id="ideaBody" class="idea-body"></div></aside>
 <script>
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
@@ -61,21 +191,21 @@ function resize() {
   redraw();
 }
 
-function drawStroke(s) {
-  ctx.globalCompositeOperation = s.erase ? 'destination-out' : 'source-over';
-  ctx.strokeStyle = s.color;
-  ctx.fillStyle = s.color;
-  ctx.lineWidth = s.size;
-  ctx.lineCap = ctx.lineJoin = 'round';
+function drawStroke(s, target = ctx) {
+  target.globalCompositeOperation = s.erase ? 'destination-out' : 'source-over';
+  target.strokeStyle = s.color;
+  target.fillStyle = s.color;
+  target.lineWidth = s.size;
+  target.lineCap = target.lineJoin = 'round';
   const [x0, y0] = s.points[0];
   if (s.points.length === 1) { // a tap leaves a dot
-    ctx.beginPath(); ctx.arc(x0, y0, s.size / 2, 0, Math.PI * 2); ctx.fill();
+    target.beginPath(); target.arc(x0, y0, s.size / 2, 0, Math.PI * 2); target.fill();
     return;
   }
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  for (const [x, y] of s.points.slice(1)) ctx.lineTo(x, y);
-  ctx.stroke();
+  target.beginPath();
+  target.moveTo(x0, y0);
+  for (const [x, y] of s.points.slice(1)) target.lineTo(x, y);
+  target.stroke();
 }
 
 // shortcut: redraws every stroke on each change; fine for hundreds of strokes, add tiling/culling if big boards get slow.
@@ -84,7 +214,7 @@ function redraw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * view.x, dpr * view.y);
-  strokes.forEach(drawStroke);
+  strokes.forEach(s => drawStroke(s));
   const g = 24 * view.scale;
   canvas.style.backgroundSize = `${g}px ${g}px`;
   canvas.style.backgroundPosition = `${view.x}px ${view.y}px`;
@@ -184,9 +314,14 @@ function setTool(erase) {
 // Act on the finger/mouse release itself: after a quick swipe, touch browsers can
 // swallow the next tap's click while they settle the swipe gesture.
 // Keyboard presses still arrive as click with detail 0.
-function onPress(id, fn) {
-  $(id).addEventListener('pointerup', e => { if (e.button === 0) fn(); }); // main button/touch only
-  $(id).addEventListener('click', e => { if (e.detail === 0) fn(); });
+function onPress(target, fn) {
+  const element = typeof target === 'string' ? $(target) : target;
+  element.addEventListener('pointerup', e => {
+    if (element.disabled || e.button !== 0) return;
+    element.blur();
+    fn();
+  });
+  element.addEventListener('click', e => { if (!element.disabled && e.detail === 0) fn(); });
 }
 const undo = () => { strokes.pop(); redraw(); };
 onPress('pen', () => setTool(false));
@@ -194,14 +329,13 @@ onPress('eraser', () => setTool(true));
 onPress('undo', undo);
 onPress('clear', () => { if (strokes.length && confirm('Clear the whole board?')) { strokes.length = 0; redraw(); } });
 onPress('zoom', () => { Object.assign(view, { x: 0, y: 0, scale: 1 }); redraw(); });
-// Space held = move the board. A clicked control keeps focus, so only a control
-// reached with Tab keeps Space for itself (pressing it).
+// Space pans the board. Panel controls and tools reached by Tab use Space for activation.
 let tabbedTo = false;
 addEventListener('pointerdown', () => { tabbedTo = false; }, true);
 addEventListener('keydown', e => {
   if (e.key === 'Tab') tabbedTo = true;
-  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
-  if (e.code === 'Space' && !(tabbedTo && e.target.matches('button, input'))) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.target.closest('#ideaPanel')) { e.preventDefault(); undo(); }
+  if (e.code === 'Space' && !e.target.closest('#ideaPanel') && !(tabbedTo && e.target.matches('button, input'))) {
     e.preventDefault(); spaceDown = true; canvas.classList.add('panning');
   }
 });
@@ -210,6 +344,429 @@ addEventListener('keyup', e => {
 });
 addEventListener('resize', resize);
 resize();
+const servicesOrder = ['claude', 'openai', 'gemini'];
+const serviceNames = { claude: 'Claude', openai: 'ChatGPT', gemini: 'Gemini' };
+const styles = [
+  { id: 'product', subject: 'a product idea', name: 'Product idea', description: 'Turn a sketch into a product concept', button: 'Make a product idea →' },
+  { id: 'story', subject: 'a story or scene', name: 'Story or scene', description: 'Find a story in the shapes', button: 'Make a story or scene →' },
+  { id: 'plan', subject: 'a plan or flowchart', name: 'Plan or flowchart', description: 'Turn steps into a clear plan', button: 'Make a plan or flowchart →' },
+  { id: 'explain', subject: 'an explanation of your diagram', name: 'Explain my diagram', description: 'Describe what the drawing shows', button: 'Make an explanation of my diagram →' }
+];
+let selectedMode = 'product';
+let selectedServices = [];
+let availability = [];
+let busy = false;
+let run = null;
+let visible = false;
+let lookupVersion = 0;
+let retryRequest = null;
+const panel = $('ideaPanel');
+const body = $('ideaBody');
+const timeoutOverride = Number(new URLSearchParams(location.search).get('ideaTimeoutMs')) || 90000;
+const networkMessage = "The whiteboard server can't be reached right now. Check the server connection and try again.";
+const checkingServices = 'Checking which AI services are available…';
+
+function safeText(tag, value, cls) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  el.textContent = value;
+  return el;
+}
+
+async function fetchJSON(url, options, ms) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    const payload = await response.json();
+    return { response, payload };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function getServices() {
+  let result;
+  try {
+    result = await fetchJSON('/api/services', {}, 10000);
+  } catch {
+    return null;
+  }
+  if (!result.response.ok || !Array.isArray(result.payload.services)) return null;
+  return result.payload.services.filter(service => service?.ready && servicesOrder.includes(service.id));
+}
+
+function show() {
+  visible = true;
+  panel.classList.add('open');
+}
+
+function hide() {
+  lookupVersion++;
+  visible = false;
+  panel.classList.remove('open');
+}
+
+function actionButton(label, action, cls) {
+  const button = safeText('button', label, cls);
+  button.type = 'button';
+  button.dataset.action = action;
+  onPress(button, () => handleAction(action));
+  return button;
+}
+
+function choiceButton(label, key, value, selected, className, ids) {
+  const button = safeText('button', label, className + (selected ? ' selected' : ''));
+  button.type = 'button';
+  button.dataset[key] = value;
+  onPress(button, () => {
+    if (key === 'service') {
+      selectedServices = ids;
+    } else {
+      selectedMode = value;
+      body.querySelector('[data-action=send]').textContent = styles.find(style => style.id === value).button;
+    }
+    for (const option of body.querySelectorAll('[data-' + key + ']')) {
+      option.classList.toggle('selected', option === button);
+    }
+  });
+  return button;
+}
+
+function footer(buttons, modifier = '') {
+  const foot = document.createElement('div');
+  foot.className = 'idea-panel-foot';
+  if (modifier) foot.classList.add(modifier);
+  buttons.forEach(button => foot.append(button));
+  body.append(foot);
+}
+
+function renderError(message, request = null, empty = false) {
+  $('panelTitle').textContent = 'Turn this into an idea';
+  retryRequest = request;
+  panel.dataset.state = empty ? 'empty' : 'error';
+  body.replaceChildren();
+  body.append(safeText('div', '!', 'idea-error-mark'));
+  body.append(safeText('h2', empty ? 'Nothing to send yet' : "Couldn't make an idea"));
+  body.append(safeText('p', message, 'idea-copy'));
+  if (empty) {
+    footer([
+      actionButton('Back to drawing', 'picker', 'idea-primary'),
+      actionButton('Close', 'close', 'idea-text-button')
+    ], 'idea-empty-foot');
+    return;
+  }
+  footer([
+    actionButton('Try again', 'retry', 'idea-primary'),
+    actionButton('Try another style', 'picker', 'idea-text-button'),
+    actionButton('Close', 'close', 'idea-text-button')
+  ], 'idea-error-foot');
+}
+
+function renderPicker(services, loading = false) {
+  const ready = services || [];
+  panel.dataset.state = 'picker';
+  if (!loading && ready.length && (!selectedServices.length || !available(selectedServices, ready))) {
+    selectedServices = [ready[0].id];
+  }
+  show();
+  $('panelTitle').textContent = 'Turn this into an idea';
+  body.replaceChildren();
+  body.append(safeText('h2', 'What should this become?'));
+  const provider = safeText('div', '', 'provider-pick');
+  provider.append(safeText('div', 'AI SERVICE', 'idea-eyebrow'));
+  provider.append(safeText('div', loading ? checkingServices : 'Available on this server', 'provider-note'));
+  if (!loading) {
+    const options = safeText('div', '', 'provider-options');
+    for (const service of ready) {
+      options.append(choiceButton(serviceNames[service.id], 'service', service.id,
+        selectedServices.length === 1 && selectedServices[0] === service.id, 'provider', [service.id]));
+    }
+    if (ready.length > 1) {
+      options.append(choiceButton(ready.length === 3 ? 'All three' : 'Both', 'service', 'all',
+        selectedServices.length === ready.length, 'provider', ready.map(service => service.id)));
+    }
+    if (selectedServices.length > 1 && selectedServices.length < ready.length) {
+      const label = selectedServices.map(id => serviceNames[id]).join(' + ');
+      options.append(choiceButton(label, 'service', 'pair', true, 'provider', selectedServices));
+    }
+    provider.append(options);
+  }
+  body.append(provider);
+  const styleLabel = safeText('p', 'IDEA STYLE', 'idea-eyebrow');
+  styleLabel.style.marginTop = '20px';
+  body.append(styleLabel);
+  const list = safeText('div', '', 'style-list');
+  for (const style of styles) {
+    const button = choiceButton('', 'mode', style.id, style.id === selectedMode, 'style-option');
+    button.append(safeText('span', '', 'radio'));
+    const copy = document.createElement('span');
+    copy.append(safeText('b', style.name), safeText('small', style.description));
+    button.append(copy);
+    list.append(button);
+  }
+  body.append(list);
+  const selectedStyle = styles.find(style => style.id === selectedMode);
+  const send = actionButton(selectedStyle.button, 'send', 'idea-primary');
+  send.disabled = busy || loading;
+  body.append(send);
+}
+
+function available(ids, services) {
+  return ids.every(id => services.some(service => service.id === id));
+}
+
+async function openPicker(request = null) {
+  const version = ++lookupVersion;
+  if (!request) renderPicker([], true);
+  const found = await getServices();
+  if (version !== lookupVersion) return;
+  if (found === null) {
+    renderError(networkMessage, request);
+    return;
+  }
+  availability = found;
+  if (request?.services.length && available(request.services, found)) {
+    await startRun(request.services, request.mode);
+  } else {
+    renderPicker(found);
+  }
+}
+
+function makeImage() {
+  if (!strokes.length) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const stroke of strokes) {
+    for (const [x, y] of stroke.points) {
+      minX = Math.min(minX, x - stroke.size / 2);
+      minY = Math.min(minY, y - stroke.size / 2);
+      maxX = Math.max(maxX, x + stroke.size / 2);
+      maxY = Math.max(maxY, y + stroke.size / 2);
+    }
+  }
+  minX -= 32;
+  minY -= 32;
+  maxX += 32;
+  maxY += 32;
+  const width = maxX - minX;
+  const height = maxY - minY;
+  const scale = Math.min(2, 1568 / Math.max(width, height));
+  const output = document.createElement('canvas');
+  output.width = Math.max(1, Math.ceil(width * scale));
+  output.height = Math.max(1, Math.ceil(height * scale));
+  const outputContext = output.getContext('2d');
+  outputContext.setTransform(scale, 0, 0, scale, -minX * scale, -minY * scale);
+  for (const stroke of strokes) drawStroke(stroke, outputContext);
+  const pixels = outputContext.getImageData(0, 0, output.width, output.height).data;
+  let hasInk = false;
+  for (let index = 3; index < pixels.length; index += 4) {
+    if (pixels[index] > 128) {
+      hasInk = true;
+      break;
+    }
+  }
+  if (!hasInk) return null;
+  outputContext.globalCompositeOperation = 'destination-over';
+  outputContext.fillStyle = '#fff';
+  outputContext.fillRect(minX, minY, width, height);
+  outputContext.globalCompositeOperation = 'source-over';
+  return output.toDataURL('image/png').split(',')[1];
+}
+
+function renderResultInto(container, result, service, mode) {
+  container.append(safeText('span', serviceNames[service].toUpperCase() + ' · ' + styles.find(style => style.id === mode).name.toUpperCase(), 'result-badge'));
+  if (result.title) container.append(safeText('h2', result.title, 'idea-result-title'));
+  if (result.saw) {
+    container.append(safeText('div', '✳  WHAT I SAW', 'idea-section-label'));
+    container.append(safeText('div', result.saw, 'idea-seen'));
+  }
+  container.append(safeText('div', '✦  THE IDEA', 'idea-section-label'));
+  const lines = String(result.idea || '').split(/\r?\n/);
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    if (!line.trim()) continue;
+    if (line.startsWith('- ')) {
+      const card = safeText('div', '', 'idea-card');
+      const list = document.createElement('ul');
+      while (index < lines.length && lines[index].startsWith('- ')) {
+        list.append(safeText('li', lines[index].slice(2)));
+        index++;
+      }
+      index--;
+      card.append(list);
+      container.append(card);
+    } else if (line.length < 60 && line.endsWith(':') && lines[index + 1]?.startsWith('- ')) {
+      const card = safeText('div', '', 'idea-card');
+      card.append(safeText('b', line.slice(0, -1)));
+      const list = document.createElement('ul');
+      while (index + 1 < lines.length && lines[index + 1].startsWith('- ')) {
+        index++;
+        list.append(safeText('li', lines[index].slice(2)));
+      }
+      card.append(list);
+      container.append(card);
+    } else {
+      container.append(safeText('p', line, 'idea-lead'));
+    }
+  }
+}
+
+function renderRun(activeRun = run) {
+  if (!activeRun || activeRun !== run || !visible) return;
+  body.replaceChildren();
+  if (activeRun.services.length === 1) {
+    const item = activeRun.items[0];
+    $('panelTitle').textContent = item.status === 'ready' ? 'Your idea' : 'Turn this into an idea';
+    if (item.status === 'thinking') {
+      panel.dataset.state = 'thinking';
+      const box = safeText('div', '', 'idea-thinking');
+      box.append(safeText('span', serviceNames[item.service].toUpperCase(), 'result-badge'));
+      box.append(safeText('div', '', 'idea-spinner'));
+      box.append(safeText('h2', 'Finding the idea...'));
+      const style = styles.find(style => style.id === activeRun.mode);
+      box.append(safeText('p', 'Reading your drawing and shaping ' + style.subject + '.', 'idea-copy'));
+      const progress = safeText('div', '', 'idea-progress');
+      progress.append(safeText('div', '', 'idea-progress-fill'));
+      box.append(progress);
+      box.append(safeText('p', 'This can take a few seconds', 'idea-muted'));
+      body.append(box);
+      footer([actionButton('Close', 'close', 'idea-text-button')]);
+      return;
+    }
+    if (item.status === 'ready') {
+      panel.dataset.state = 'result';
+      renderResultInto(body, item.result, item.service, activeRun.mode);
+    }
+    else {
+      renderError(item.message, activeRun);
+      return;
+    }
+    footer([actionButton('Try another style', 'picker', 'idea-secondary'), actionButton('Close', 'close', 'idea-text-button')]);
+    return;
+  }
+  retryRequest = activeRun;
+  panel.dataset.state = 'multi';
+  const allName = activeRun.services.length === 3 ? 'All three' : 'Both';
+  $('panelTitle').textContent = allName + ' results';
+  body.append(safeText('p', activeRun.done
+    ? 'Each service works independently. Here are the ' + (activeRun.services.length === 3 ? 'three' : 'two') + ' outcomes for your drawing.'
+    : 'Working through the services in order. One result can finish or fail while the next continues.', 'multi-intro'));
+  const stack = safeText('div', '', 'service-stack');
+  for (const item of activeRun.items) {
+    const card = safeText('section', '', 'service-card' + (item.status === 'thinking' ? ' active' : ''));
+    const top = safeText('div', '', 'service-top');
+    top.append(safeText('span', serviceNames[item.service].toUpperCase(), 'service-name'));
+    const label = item.status === 'next' ? 'NEXT' : item.status === 'thinking' ? 'THINKING' : item.status === 'ready' ? 'IDEA READY' : item.kind === 'unreachable' ? 'COULDN’T REACH AI' : 'COULDN’T MAKE AN IDEA';
+    top.append(safeText('span', label, 'service-status' + (item.status === 'error' ? ' failure' : '')));
+    card.append(top);
+    if (item.status === 'next') card.append(safeText('p', 'Waiting for the previous service to finish.'));
+    else if (item.status === 'thinking') card.append(safeText('p', 'Looking at your drawing…'));
+    else if (item.status === 'ready') renderResultInto(card, item.result, item.service, activeRun.mode);
+    else {
+      card.append(safeText('p', item.message, 'service-error'));
+      if (activeRun.items.some(other => other.status === 'ready')) card.append(safeText('p', 'The other results are still available.'));
+    }
+    stack.append(card);
+  }
+  body.append(stack);
+  const buttons = [];
+  if (activeRun.done && activeRun.items.some(item => item.status === 'error')) buttons.push(actionButton('Try again', 'retry', 'idea-secondary'));
+  if (activeRun.done) buttons.push(actionButton('Try another style', 'picker', 'idea-secondary'));
+  buttons.push(actionButton('Close', 'close', 'idea-text-button'));
+  footer(buttons);
+}
+
+async function startRun(ids, mode) {
+  if (busy) return;
+  const image = makeImage();
+  if (!image) {
+    renderError("There's nothing on the board yet. Draw something first, then try again.", null, true);
+    return;
+  }
+  busy = true;
+  const thisRun = { services: ids.slice(), mode, done: false, items: ids.map((service, index) => ({ service, status: index ? 'next' : 'thinking' })) };
+  run = thisRun;
+  show();
+  renderRun(thisRun);
+  for (let index = 0; index < thisRun.items.length; index++) {
+    const item = thisRun.items[index];
+    item.status = 'thinking';
+    renderRun(thisRun);
+    let result;
+    try {
+      result = await fetchJSON('/api/idea', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ service: item.service, mode, image })
+      }, timeoutOverride);
+    } catch {
+      item.status = 'error';
+      item.kind = 'unreachable';
+      item.message = networkMessage;
+      renderRun(thisRun);
+      continue;
+    }
+    if (!result.response.ok) {
+      item.status = 'error';
+      item.kind = result.payload.error || 'ai_error';
+      item.message = result.payload.message || 'Could not make an idea.';
+    } else {
+      item.status = 'ready';
+      item.result = result.payload;
+    }
+    renderRun(thisRun);
+  }
+  thisRun.done = true;
+  busy = false;
+  renderRun(thisRun);
+}
+
+async function handleAction(action) {
+  if (action === 'close') {
+    hide();
+    return;
+  }
+  if (action === 'picker') {
+    if (!busy) await openPicker();
+    return;
+  }
+  if (action === 'retry') {
+    if (busy) return;
+    const retry = body.querySelector('[data-action=retry]');
+    retry.disabled = true;
+    retry.textContent = checkingServices;
+    await openPicker(retryRequest);
+    return;
+  }
+  if (action === 'send') {
+    if (busy) return;
+    if (!availability.length) {
+      renderError('No AI key is set up on the server. Ask the person who runs this whiteboard to add one.',
+        { services: selectedServices.slice(), mode: selectedMode });
+      return;
+    }
+    if (!available(selectedServices, availability)) {
+      await openPicker();
+      return;
+    }
+    await startRun(selectedServices, selectedMode);
+  }
+}
+
+onPress('ideaButton', () => {
+  if (busy || run?.items.some(item => item.status === 'ready')) {
+    lookupVersion++;
+    show();
+    renderRun(run);
+  } else {
+    openPicker();
+  }
+});
+onPress(panel.querySelector('.idea-close'), () => handleAction('close'));
+
 </script>
 </body>
 </html>
