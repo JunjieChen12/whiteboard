@@ -1,6 +1,6 @@
 ---
 slug: ai-ideas
-status: planning   # planning | ready-for-review | approved | implementing | verifying | done
+status: ready-for-review   # planning | ready-for-review | approved | implementing | verifying | done
 created: 2026-12-28
 ---
 
@@ -31,6 +31,7 @@ Append-only. A reversal is a new entry superseding the old, never an edit.
 | 6 | Support all three AI services: Claude (Anthropic), ChatGPT (OpenAI) and Gemini (Google). Each is available when its key is set on the server. In the page you pick one service, or "All three" (shown when more than one is set up), which asks every available service and shows their ideas one after another in the panel | User typed on the service card: "make it for all three platforms. so Users can choose or have all three" (card 297df44a) | user |
 | 7 | Mockups agreed: the 18 files in the Spec's Mockups table, in that order (gallery version gv-5b595eff-bc09-4722-a3e0-398e85a97ea6, question bff0da7a-6acc-49be-bf26-daddd0705336, group ga-07c7a9c2-7f6c-4592-87e7-1d4b79afba22). The designer's later v3 pass was not part of the agreed set | User pressed Approve these on the mockup card | user |
 | 8 | "All three" asks the services one after another in the order Claude, ChatGPT, Gemini, not at the same time | The agreed All three mockups show this ("Starts after ChatGPT finishes"); it also keeps one press from firing several paid calls at once | defaulted |
+| 9 | MAP.md's Not checked items: the server's runtime is this machine (Python 3.14, `requests` present, no SDKs, MAP.md); keys are the user's setup step, covered by the not-set-up state; provider payload and image limits come from the research (a ≤1568 px PNG is far below Claude's 10 MB / 8000 px, Gemini's 20 MB request and OpenAI's limits); the panel's look and phone behaviour are settled by the agreed mockups | Each unchecked item is either resolved by evidence in this thread or is a user setup step the Spec handles | defaulted |
 
 ## Spec
 
@@ -131,6 +132,17 @@ See IDEA.md Not doing, plus: no streaming of the answer, no cancel button, no re
 |------|--------------|-------|
 
 ## Review Rounds
+
+### Round 1 — 2026-12-28
+
+**Lanes:** intent lens; mechanics lens; cross-family: pending.
+
+**Input:** `SPEC_REV`. **State:** reserved.
+
+**Changed since Round 0:** n/a (initial whole-Spec review)
+
+| Lane | Reported | Finding | Lead verdict | Resolution |
+|------|----------|---------|--------------|------------|
 
 ## Implementation Tasks
 
