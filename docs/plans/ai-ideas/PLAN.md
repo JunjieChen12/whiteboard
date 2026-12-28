@@ -1,6 +1,6 @@
 ---
 slug: ai-ideas
-status: ready-for-review   # planning | ready-for-review | approved | implementing | verifying | done
+status: approved   # planning | ready-for-review | approved | implementing | verifying | done
 created: 2026-12-28
 ---
 
@@ -41,6 +41,23 @@ Append-only. A reversal is a new entry superseding the old, never an edit.
 ## Spec
 
 Builds on the merged infinite board (`index.html`, `main.py`, `test_main.py`; see MAP.md).
+
+### Flow
+
+```mermaid
+flowchart LR
+  T[Toolbar: Turn this into an idea] --> P[Picker: service + style]
+  P -->|GET /api/services each open| S[main.py]
+  P -->|Make a … idea: visible ink?| C{Ink?}
+  C -->|no| E0[Nothing to send yet]
+  C -->|yes, PNG of whole drawing| Q[One request per chosen service, in order]
+  Q -->|POST /api/idea, 90 s limit| S
+  S --> I[ideas.py ask]
+  I -->|HTTPS, 60 s| A[Claude / ChatGPT / Gemini]
+  A --> I -->|title, saw, idea or IdeaError| S --> R[Panel: result or error per service]
+  R -->|Try another style| P
+  R -->|Try again: fresh lookup, same chosen ids| Q
+```
 
 ### Owners
 
