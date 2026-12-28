@@ -137,7 +137,7 @@ See IDEA.md Not doing, plus: no streaming of the answer, no cancel button, no re
 
 **Lanes:** intent lens; mechanics lens; cross-family: pending.
 
-**Input:** `SPEC_REV`. **State:** reserved.
+**Input:** `ddbfe8d` (PLAN.md at that commit). **State:** reserved.
 
 **Changed since Round 0:** n/a (initial whole-Spec review)
 
