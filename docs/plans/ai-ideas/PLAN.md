@@ -228,7 +228,10 @@ See IDEA.md Not doing, plus: no streaming of the answer, no cancel button, no re
 
 | # | Objective | Ownership boundary | Lane | Session id | Validation | Status |
 |---|-----------|--------------------|------|-----------|------------|--------|
+| T1 | Server: `ideas.py` (services, ask, IdeaError, three providers) and `main.py` routes `/api/services`, `/api/idea`, with `test_ideas.py` and extended `test_main.py` | `ideas.py`, `main.py`, `test_ideas.py`, `test_main.py`, `reports/T1.md` | standard (hub-picked) | | `python3 -m unittest test_main test_ideas -v` | pending |
+| T2 | Page: idea button, picker, panel, whole-drawing PNG export and run logic in `index.html`, per the Spec and the 18 mockups; checked with a fake server and Playwright | `index.html`, `reports/T2.md`, scratch page-check harness | standard (hub-picked) | | Playwright check script (Browser + Phone bullets, regressions); `python3 -m unittest test_main` | pending |
 
 ## Log
 
 Build accepted: approval 01b52a04-c091-4278-ba3a-c3d8c1387a0b
+- 2026-12-28 — Decomposed into T1 (server) and T2 (page), run in parallel with disjoint files; T2 tests against a fake HTTP server implementing the routes contract, and the sub-lead re-runs its browser check against the real `main.py` with `ideas` faked after both merge.
