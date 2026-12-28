@@ -229,7 +229,7 @@ See IDEA.md Not doing, plus: no streaming of the answer, no cancel button, no re
 | # | Objective | Ownership boundary | Lane | Session id | Validation | Status |
 |---|-----------|--------------------|------|-----------|------------|--------|
 | T1 | Server: `ideas.py` (services, ask, IdeaError, three providers) and `main.py` routes `/api/services`, `/api/idea`, with `test_ideas.py` and extended `test_main.py` | `ideas.py`, `main.py`, `test_ideas.py`, `test_main.py`, `reports/T1.md` | standard, gpt-6-luna (attempt 2: brief sharpened; attempt 3: effort xhigh) | wc-f1d21398e6bb-worker-4 | `python3 -m unittest test_main test_ideas -v` | done |
-| T2 | Page: idea button, picker, panel, whole-drawing PNG export and run logic in `index.html`, per the Spec and the 18 mockups; checked with a fake server and Playwright | `index.html`, `reports/T2.md`, scratch page-check harness | standard, gpt-6-luna (attempt 2: brief sharpened; attempt 3: effort xhigh); attempt 4: heavy, gpt-6.2-sol; attempt 5: heavy, effort xhigh | wc-f1d21398e6bb-worker-8 | Playwright check script (Browser + Phone bullets, regressions); `python3 -m unittest test_main` | in_progress |
+| T2 | Page: idea button, picker, panel, whole-drawing PNG export and run logic in `index.html`, per the Spec and the 18 mockups; checked with a fake server and Playwright | `index.html`, `reports/T2.md`, scratch page-check harness | standard, gpt-6-luna (attempt 2: brief sharpened; attempt 3: effort xhigh); attempt 4: heavy, gpt-6.2-sol; attempt 5: heavy, effort xhigh | wc-f1d21398e6bb-worker-8 | Playwright check script (Browser + Phone bullets, regressions); `python3 -m unittest test_main` | done |
 
 ## Log
 
@@ -249,3 +249,21 @@ Build accepted: approval 01b52a04-c091-4278-ba3a-c3d8c1387a0b
 - 2026-12-28 — T2 attempt 2 hit its fails-twice guardrail on a phone-overlap check that compared the idea button with itself; work left uncommitted; the timeout check also leaked POSTs from earlier checks. Attempt 3: escalation rung effort xhigh (Standard tier), same worktree (wc-f1d21398e6bb-worker-6).
 - 2026-12-28 — T2 attempt 3 sent back (band: bigger-scout): service choice reset on every picker open, disabled Send still acts via pointerup, pending Try again survives Close, Try again after not-set-up posts an old run, toolbar off-screen at tablet width with the panel open, Space no longer pans after a panel click; several checks were vacuous. Attempt 4: escalation rung Heavy tier (effort steps used up at Standard), same branch (wc-f1d21398e6bb-worker-7).
 - 2026-12-28 — T2 attempt 4 sent back (band: bigger-scout): phone toolbar container blocks drawing beside the idea button; Try again after not-set-up opens the picker instead of repeating the Send (Spec); pair chip order, stale error titles, no retry feedback. Attempt 5: escalation rung Heavy, effort xhigh, same branch (wc-f1d21398e6bb-worker-8). Next rung would be Critical, which needs the user.
+- 2026-12-28 — Choice: T2, index.html: toolbar: with the panel open on desktop the toolbar recentres over the board area (`body:has(#ideaPanel.open)`).
+- 2026-12-28 — Choice: T2, index.html: result subheading rendered as `<b>` before list items.
+- 2026-12-28 — Choice: T2, index.html: services lookup limit is a fixed 10 s page constant.
+- 2026-12-28 — Choice: T2, index.html: none ready: picker shows no service chips; the not-set-up message appears on Send.
+- 2026-12-28 — Choice: T2, index.html: tests shorten the 90 s limit only through `?ideaTimeoutMs=`.
+- 2026-12-28 — Choice: T2, index.html: phone sheets: 84% height for picker/results, shorter mockup heights for thinking and errors.
+- 2026-12-28 — Choice: T2, index.html: empty-board error keeps the mockup Close alongside Back to drawing.
+- 2026-12-28 — Choice: T2, index.html: decorative ↗ mockup control omitted (no behaviour specified).
+- 2026-12-28 — Choice: T2, index.html: when a third service becomes ready, the previous two chosen ids stay selectable as a labelled pair (e.g. "Claude + ChatGPT"); All three stays separate.
+- 2026-12-28 — Choice: T2, index.html: Try again keeps the failed run's ids and style across failed lookups; Send with no keys captures the chosen ids and style.
+- 2026-12-28 — Choice: T2, index.html: Send with an unavailable chosen service returns to a freshly checked picker.
+- 2026-12-28 — Choice: T2, index.html: multi-service result cards repeat the service name in the style badge.
+- 2026-12-28 — Choice: T2, index.html: Space and Ctrl/Cmd+Z go to focused panel controls; a pointer press blurs the control so Space pans again.
+- 2026-12-28 — Choice: T2, index.html: an unsuccessful HTTP reply whose JSON lacks the kind or message is shown as `ai_error` / "Could not make an idea.".
+- 2026-12-28 — Choice: T2, index.html: thinking text names the chosen style.
+- 2026-12-28 — Choice: T2, index.html: service options: four equal columns on desktop (pair on a second row), two columns on phones.
+- 2026-12-28 — Choice: T2, index.html: while Try again looks up services, the lookup message shows inside the disabled Try again button.
+- 2026-12-28 — T2 accepted (band: bigger-scout): attempt 5 (Heavy, effort xhigh); check.mjs 47/47 on my rerun, unit tests pass on the merged branch.
