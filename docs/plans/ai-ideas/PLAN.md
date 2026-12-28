@@ -135,7 +135,7 @@ See IDEA.md Not doing, plus: no streaming of the answer, no cancel button, no re
 
 ### Round 1 — 2026-12-28
 
-**Lanes:** intent lens; mechanics lens; cross-family: pending.
+**Lanes:** intent lens (claude / claude-opus-5-5); mechanics lens (gpt); cross-family: yes.
 
 **Input:** `ddbfe8d` (PLAN.md at that commit). **State:** reserved.
 
