@@ -228,7 +228,7 @@ See IDEA.md Not doing, plus: no streaming of the answer, no cancel button, no re
 
 | # | Objective | Ownership boundary | Lane | Session id | Validation | Status |
 |---|-----------|--------------------|------|-----------|------------|--------|
-| T1 | Server: `ideas.py` (services, ask, IdeaError, three providers) and `main.py` routes `/api/services`, `/api/idea`, with `test_ideas.py` and extended `test_main.py` | `ideas.py`, `main.py`, `test_ideas.py`, `test_main.py`, `reports/T1.md` | standard, gpt-6-luna (attempt 2: brief sharpened; attempt 3: effort xhigh) | wc-f1d21398e6bb-worker-4 | `python3 -m unittest test_main test_ideas -v` | in_progress |
+| T1 | Server: `ideas.py` (services, ask, IdeaError, three providers) and `main.py` routes `/api/services`, `/api/idea`, with `test_ideas.py` and extended `test_main.py` | `ideas.py`, `main.py`, `test_ideas.py`, `test_main.py`, `reports/T1.md` | standard, gpt-6-luna (attempt 2: brief sharpened; attempt 3: effort xhigh) | wc-f1d21398e6bb-worker-4 | `python3 -m unittest test_main test_ideas -v` | done |
 | T2 | Page: idea button, picker, panel, whole-drawing PNG export and run logic in `index.html`, per the Spec and the 18 mockups; checked with a fake server and Playwright | `index.html`, `reports/T2.md`, scratch page-check harness | standard, gpt-6-luna | wc-f1d21398e6bb-worker-2 | Playwright check script (Browser + Phone bullets, regressions); `python3 -m unittest test_main` | in_progress |
 
 ## Log
@@ -237,3 +237,11 @@ Build accepted: approval 01b52a04-c091-4278-ba3a-c3d8c1387a0b
 - 2026-12-28 — Decomposed into T1 (server) and T2 (page), run in parallel with disjoint files; T2 tests against a fake HTTP server implementing the routes contract, and the sub-lead re-runs its browser check against the real `main.py` with `ideas` faked after both merge.
 - 2026-12-28 — T1 attempt 1 sent back (band: bigger-scout): 200 replies without answer text returned as the idea, IncompleteRead uncaught, negative Content-Length hangs, 413 not received for real oversized bodies, key could reach logs via header ValueError, test gaps. Attempt 2 on a sharpened brief, same tier, same branch (wc-f1d21398e6bb-worker-3).
 - 2026-12-28 — T1 attempt 2 sent back (band: bigger-scout): most fixes done, but a transport error while reading an HTTP error body still escapes ask, a broad except remains, report lacked a fresh run and some listed tests. Attempt 3: escalation rung effort xhigh (Standard tier), same branch (wc-f1d21398e6bb-worker-4).
+- 2026-12-28 — Choice: T1, ideas.py key check: control characters below U+0020 (except tab), DEL and characters above U+00FF make the key `rejected` before any network call.
+- 2026-12-28 — Choice: T1, ideas.py model override: a non-blank override is trimmed; whitespace-only selects the default.
+- 2026-12-28 — Choice: T1, ideas.py 200 with no answer text: the raw body, cut to 200 characters (key redacted), is the provider message in `ai_error`.
+- 2026-12-28 — Choice: T1, ideas.py fences: stripped only for a leading ``` or ```json with a closing standalone ```.
+- 2026-12-28 — Choice: T1, main.py 400 wording: bad, missing or negative Content-Length → "The request body is invalid."; bad JSON or fields → "The request is invalid."
+- 2026-12-28 — Choice: T1, main.py other POST paths return 404.
+- 2026-12-28 — Choice: T1, main.py oversized body: after deciding 413 the body is read and discarded up to 64 MB so the client receives the 413; beyond that the connection is closed (worker did not list this; seen in attempt-2 review).
+- 2026-12-28 — T1 accepted (band: bigger-scout): attempt 3 (Standard, effort xhigh), 23 tests pass on the merged branch. Its report kept only attempt 3 Cause lines; earlier causes are in commit messages e2c4d81..a76b96b.
