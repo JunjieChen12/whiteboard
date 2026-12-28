@@ -228,8 +228,8 @@ See IDEA.md Not doing, plus: no streaming of the answer, no cancel button, no re
 
 | # | Objective | Ownership boundary | Lane | Session id | Validation | Status |
 |---|-----------|--------------------|------|-----------|------------|--------|
-| T1 | Server: `ideas.py` (services, ask, IdeaError, three providers) and `main.py` routes `/api/services`, `/api/idea`, with `test_ideas.py` and extended `test_main.py` | `ideas.py`, `main.py`, `test_ideas.py`, `test_main.py`, `reports/T1.md` | standard (hub-picked) | | `python3 -m unittest test_main test_ideas -v` | pending |
-| T2 | Page: idea button, picker, panel, whole-drawing PNG export and run logic in `index.html`, per the Spec and the 18 mockups; checked with a fake server and Playwright | `index.html`, `reports/T2.md`, scratch page-check harness | standard (hub-picked) | | Playwright check script (Browser + Phone bullets, regressions); `python3 -m unittest test_main` | pending |
+| T1 | Server: `ideas.py` (services, ask, IdeaError, three providers) and `main.py` routes `/api/services`, `/api/idea`, with `test_ideas.py` and extended `test_main.py` | `ideas.py`, `main.py`, `test_ideas.py`, `test_main.py`, `reports/T1.md` | standard, gpt-6-luna | wc-f1d21398e6bb-worker | `python3 -m unittest test_main test_ideas -v` | in_progress |
+| T2 | Page: idea button, picker, panel, whole-drawing PNG export and run logic in `index.html`, per the Spec and the 18 mockups; checked with a fake server and Playwright | `index.html`, `reports/T2.md`, scratch page-check harness | standard, gpt-6-luna | wc-f1d21398e6bb-worker-2 | Playwright check script (Browser + Phone bullets, regressions); `python3 -m unittest test_main` | in_progress |
 
 ## Log
 
