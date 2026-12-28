@@ -38,6 +38,7 @@ const ctx = canvas.getContext('2d');
 const $ = id => document.getElementById(id);
 const strokes = []; // each: {color, size, erase, points: [[x, y], ...]}
 let current = null;
+let activePointer = null; // only one finger/pen draws at a time
 let erasing = false;
 
 function resize() {
@@ -73,17 +74,19 @@ function redraw() {
 }
 
 canvas.addEventListener('pointerdown', e => {
+  if (current) return;
+  activePointer = e.pointerId;
   canvas.setPointerCapture(e.pointerId);
   current = { color: $('color').value, size: +$('size').value, erase: erasing, points: [[e.offsetX, e.offsetY]] };
   strokes.push(current);
   drawStroke(current);
 });
 canvas.addEventListener('pointermove', e => {
-  if (!current) return;
+  if (!current || e.pointerId !== activePointer) return;
   current.points.push([e.offsetX, e.offsetY]);
   redraw();
 });
-const end = () => { current = null; };
+const end = e => { if (e.pointerId === activePointer) current = activePointer = null; };
 canvas.addEventListener('pointerup', end);
 canvas.addEventListener('pointercancel', end);
 

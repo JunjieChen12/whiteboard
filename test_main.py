@@ -15,6 +15,7 @@ class ServesBoard(unittest.TestCase):
             self.assertIn('<canvas id="board"', body)
         finally:
             server.shutdown()
+            server.server_close()
 
 
 if __name__ == "__main__":
