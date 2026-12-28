@@ -189,6 +189,17 @@ See IDEA.md Not doing, plus: no streaming of the answer, no cancel button, no re
 | mechanics | minor | End-to-end test could fake its own localhost request | upheld | Fake `urlopen` only as `ideas.py` uses it |
 | mechanics | minor | Mockup wording used inconsistently ("Try another style", "What I saw") | declined | The strings quoted are identical in the Spec and the mockups; nothing to change |
 
+### Round 3 — 2026-12-28
+
+**Lanes:** intent lens (claude); mechanics lens (other family); cross-family: yes.
+
+**Input:** `b933236` (PLAN.md at that commit). **State:** reserved.
+
+**Changed since Round 2:** diff `554aeb9..b933236 -- docs/plans/ai-ideas/PLAN.md`. Decisions 13–14; services asked on every picker open and Try again (no cached state); toolbar opens the picker after an all-error run; error screens get "Try another style"; ink threshold alpha > 32; `:` subheading rendering and instruction wording; All three frame and status chips; end-to-end test fakes `urlopen` only inside `ideas.py`; browser checks for those.
+
+| Lane | Reported | Finding | Lead verdict | Resolution |
+|------|----------|---------|--------------|------------|
+
 ## Implementation Tasks
 
 | # | Objective | Ownership boundary | Lane | Session id | Validation | Status |
