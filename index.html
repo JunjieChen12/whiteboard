@@ -34,8 +34,9 @@
   .idea-close { border:0; background:transparent; color:#666; font-size:25px; line-height:1; cursor:pointer; }
   .idea-body { padding-top:22px; }
   .provider-note { font-size:11px; color:#888; margin-top:-2px; }
-  .provider-options { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin-top:7px; }
-  .provider { flex:1; padding:7px 9px; border:1px solid #d9dade; border-radius:8px; color:#525761; background:white; font-size:12px; cursor:pointer; }
+  .provider-options { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:5px; margin-top:7px; }
+  .provider { padding:7px 9px; border:1px solid #d9dade; border-radius:8px; color:#525761; background:white; font-size:12px; cursor:pointer; }
+  .provider[data-service=pair] { grid-column:1 / -1; }
   .provider.selected { background:#f1f3f5; border-color:#465164; color:#202733; box-shadow:0 0 0 1px #465164 inset; }
   .style-list { display:grid; gap:8px; margin:10px 0 16px; }
   .style-option { display:flex; align-items:center; gap:12px; text-align:left; background:#fff; padding:11px 12px; border:1px solid #dedee2; border-radius:10px; cursor:pointer; }
@@ -60,15 +61,15 @@
   .idea-spinner { width:34px; height:34px; border:3px solid #e5e7eb; border-top-color:#364152; border-radius:50%; margin:18px auto; animation:spin 1s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
   .idea-muted { color:#888; font-size:12px; line-height:1.5; }
-  .idea-copy { color:#60646c; font-size:14px; line-height:1.5; }
-  .idea-copy { margin:0 0 22px; }
+  .idea-copy { color:#60646c; font-size:14px; line-height:1.5; margin:0 0 22px; }
   .idea-error-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:50%; background:#fff4e8; color:#9a5a1b; font-weight:700; margin:22px 0 15px; }
   .result-badge { display:inline-block; background:#f1f2f4; color:#555; padding:6px 8px; border-radius:6px; font-size:10px; font-weight:750; letter-spacing:.1em; }
   .idea-result-title { margin:16px 0 22px!important; font-size:24px!important; line-height:1.25; }
   .idea-section-label { color:#737780; font-size:10px; letter-spacing:.12em; font-weight:750; margin:16px 0 8px; }
   .idea-seen { padding:14px; background:#f7f7f8; border-radius:10px; margin:14px 0 20px; font-size:13px; line-height:1.5; color:#50545b; }
   .idea-card { border:1px solid #e3e4e7; border-radius:10px; padding:14px; font-size:13px; line-height:1.55; color:#555; }
-  .idea-card p { margin:0 0 12px; } .idea-card ul { margin:7px 0; padding-left:19px; }
+  .idea-card p { margin:0 0 12px; }
+  .idea-card ul { margin:7px 0; padding-left:19px; }
   .idea-lead { margin:0 0 14px; font-size:15px; line-height:1.5; }
   .multi-intro { color:#666; font-size:13px; line-height:1.4; margin:-8px 0 15px; }
   .service-stack { display:grid; gap:10px; }
@@ -80,14 +81,31 @@
   .service-status.failure { color:#92521c; background:#fff4e8; }
   .service-card h3 { font-size:14px; margin:2px 0 5px; }
   .service-card p { font-size:12px; line-height:1.4; color:#59606a; margin:0; }
-  @media(min-width:601px) { body:has(#ideaPanel.open) #toolbar { left:calc((100% - 390px)/2); } }
+  #tools { display:contents; }
+  @media(min-width:601px) { body:has(#ideaPanel.open) #toolbar { left:calc((100% - 390px)/2); max-width:calc(100% - 410px); } }
   @media(max-width:600px) {
-    .provider-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .provider-options:has(:nth-child(4)) { grid-auto-flow:row; grid-template-columns:repeat(2,minmax(0,1fr)); }
     #toolbar {
       top:8px;
       left:8px;
       right:8px;
       transform:none;
+      flex-direction:column;
+      background:transparent;
+      border:0;
+      padding:0;
+      box-shadow:none;
+      gap:8px;
+    }
+    #tools {
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      width:100%;
+      border:1px solid #ddd;
+      background:#f4f4f5;
+      border-radius:12px;
+      box-shadow:0 2px 8px #0001;
       justify-content:space-between;
       gap:4px;
       padding:6px 7px;
@@ -95,11 +113,6 @@
     #toolbar button { padding:6px 7px; font-size:12px; }
     #toolbar label { font-size:12px; }
     #ideaButton {
-      position:fixed;
-      z-index:4;
-      top:98px;
-      left:50%;
-      transform:translateX(-50%);
       font-size:13px!important;
       padding:9px 13px!important;
     }
@@ -138,6 +151,7 @@
 </head>
 <body>
 <div id="toolbar" role="toolbar" aria-label="Drawing tools">
+  <div id="tools">
   <button id="pen" aria-pressed="true">Pen</button>
   <button id="eraser" aria-pressed="false">Eraser</button>
   <label>Colour <input id="color" type="color" value="#111111"></label>
@@ -145,6 +159,7 @@
   <button id="undo">Undo</button>
   <button id="clear">Clear</button>
   <button id="zoom" title="Back to the start at 100%">100%</button>
+  </div>
   <button id="ideaButton">✦ Turn this into an idea</button>
 </div>
 <canvas id="board" aria-label="Whiteboard drawing area"></canvas>
@@ -298,8 +313,12 @@ function setTool(erase) {
 // Keyboard presses still arrive as click with detail 0.
 function onPress(target, fn) {
   const element = typeof target === 'string' ? $(target) : target;
-  element.addEventListener('pointerup', e => { if (e.button === 0) fn(); }); // main button/touch only
-  element.addEventListener('click', e => { if (e.detail === 0) fn(); });
+  element.addEventListener('pointerup', e => {
+    if (element.disabled || e.button !== 0) return;
+    element.blur();
+    fn();
+  });
+  element.addEventListener('click', e => { if (!element.disabled && e.detail === 0) fn(); });
 }
 const undo = () => { strokes.pop(); redraw(); };
 onPress('pen', () => setTool(false));
@@ -307,8 +326,7 @@ onPress('eraser', () => setTool(true));
 onPress('undo', undo);
 onPress('clear', () => { if (strokes.length && confirm('Clear the whole board?')) { strokes.length = 0; redraw(); } });
 onPress('zoom', () => { Object.assign(view, { x: 0, y: 0, scale: 1 }); redraw(); });
-// Space held = move the board. A clicked control keeps focus, so only a control
-// reached with Tab keeps Space for itself (pressing it).
+// Space pans the board. Panel controls and tools reached by Tab use Space for activation.
 let tabbedTo = false;
 addEventListener('pointerdown', () => { tabbedTo = false; }, true);
 addEventListener('keydown', e => {
@@ -326,10 +344,10 @@ resize();
 const servicesOrder = ['claude', 'openai', 'gemini'];
 const serviceNames = { claude: 'Claude', openai: 'ChatGPT', gemini: 'Gemini' };
 const styles = [
-  { id: 'product', name: 'Product idea', description: 'Turn a sketch into a product concept', button: 'Make a product idea →' },
-  { id: 'story', name: 'Story or scene', description: 'Find a story in the shapes', button: 'Make a story or scene →' },
-  { id: 'plan', name: 'Plan or flowchart', description: 'Turn steps into a clear plan', button: 'Make a plan or flowchart →' },
-  { id: 'explain', name: 'Explain my diagram', description: 'Describe what the drawing shows', button: 'Make an explanation of my diagram →' }
+  { id: 'product', subject: 'a product idea', name: 'Product idea', description: 'Turn a sketch into a product concept', button: 'Make a product idea →' },
+  { id: 'story', subject: 'a story or scene', name: 'Story or scene', description: 'Find a story in the shapes', button: 'Make a story or scene →' },
+  { id: 'plan', subject: 'a plan or flowchart', name: 'Plan or flowchart', description: 'Turn steps into a clear plan', button: 'Make a plan or flowchart →' },
+  { id: 'explain', subject: 'an explanation of your diagram', name: 'Explain my diagram', description: 'Describe what the drawing shows', button: 'Make an explanation of my diagram →' }
 ];
 let selectedMode = 'product';
 let selectedServices = [];
@@ -337,7 +355,8 @@ let availability = [];
 let busy = false;
 let run = null;
 let visible = false;
-let errorSource = '';
+let lookupVersion = 0;
+let retryRequest = null;
 const panel = $('ideaPanel');
 const body = $('ideaBody');
 const timeoutOverride = Number(new URLSearchParams(location.search).get('ideaTimeoutMs')) || 90000;
@@ -379,6 +398,7 @@ function show() {
 }
 
 function hide() {
+  lookupVersion++;
   visible = false;
   panel.classList.remove('open');
 }
@@ -391,14 +411,20 @@ function actionButton(label, action, cls) {
   return button;
 }
 
-function choiceButton(label, key, value, selected, className) {
+function choiceButton(label, key, value, selected, className, ids) {
   const button = safeText('button', label, className + (selected ? ' selected' : ''));
   button.type = 'button';
   button.dataset[key] = value;
   onPress(button, () => {
-    if (key === 'service') selectedServices = value === 'all' ? availability.map(service => service.id) : [value];
-    if (key === 'mode') selectedMode = value;
-    renderPicker(availability);
+    if (key === 'service') {
+      selectedServices = ids;
+    } else {
+      selectedMode = value;
+      body.querySelector('[data-action=send]').textContent = styles.find(style => style.id === value).button;
+    }
+    for (const option of body.querySelectorAll('[data-' + key + ']')) {
+      option.classList.toggle('selected', option === button);
+    }
   });
   return button;
 }
@@ -411,8 +437,8 @@ function footer(buttons, modifier = '') {
   body.append(foot);
 }
 
-function renderError(message, source = 'request', empty = false) {
-  errorSource = source;
+function renderError(message, request = null, empty = false) {
+  retryRequest = request;
   panel.dataset.state = empty ? 'empty' : 'error';
   body.replaceChildren();
   body.append(safeText('div', '!', 'idea-error-mark'));
@@ -435,8 +461,9 @@ function renderError(message, source = 'request', empty = false) {
 function renderPicker(services, loading = false) {
   const ready = services || [];
   panel.dataset.state = 'picker';
-  if (selectedServices.length && selectedServices.some(id => !ready.some(service => service.id === id))) selectedServices = [];
-  if (!selectedServices.length && ready.length) selectedServices = [ready[0].id];
+  if (!loading && ready.length && (!selectedServices.length || !available(selectedServices, ready))) {
+    selectedServices = [ready[0].id];
+  }
   show();
   $('panelTitle').textContent = 'Turn this into an idea';
   body.replaceChildren();
@@ -448,11 +475,15 @@ function renderPicker(services, loading = false) {
     const options = safeText('div', '', 'provider-options');
     for (const service of ready) {
       options.append(choiceButton(serviceNames[service.id], 'service', service.id,
-        selectedServices.length === 1 && selectedServices[0] === service.id, 'provider'));
+        selectedServices.length === 1 && selectedServices[0] === service.id, 'provider', [service.id]));
     }
     if (ready.length > 1) {
       options.append(choiceButton(ready.length === 3 ? 'All three' : 'Both', 'service', 'all',
-        selectedServices.length === ready.length, 'provider'));
+        selectedServices.length === ready.length, 'provider', ready.map(service => service.id)));
+    }
+    if (selectedServices.length > 1 && selectedServices.length < ready.length) {
+      const label = selectedServices.map(id => serviceNames[id]).join(' + ');
+      options.append(choiceButton(label, 'service', 'pair', true, 'provider', selectedServices));
     }
     provider.append(options);
   }
@@ -462,18 +493,11 @@ function renderPicker(services, loading = false) {
   body.append(styleLabel);
   const list = safeText('div', '', 'style-list');
   for (const style of styles) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'style-option' + (style.id === selectedMode ? ' selected' : '');
+    const button = choiceButton('', 'mode', style.id, style.id === selectedMode, 'style-option');
     button.append(safeText('span', '', 'radio'));
     const copy = document.createElement('span');
     copy.append(safeText('b', style.name), safeText('small', style.description));
     button.append(copy);
-    button.dataset.mode = style.id;
-    onPress(button, () => {
-      selectedMode = style.id;
-      renderPicker(availability);
-    });
     list.append(button);
   }
   body.append(list);
@@ -483,14 +507,25 @@ function renderPicker(services, loading = false) {
   body.append(send);
 }
 
-async function openPicker() {
-  show();
-  renderPicker([], true);
+function available(ids, services) {
+  return ids.every(id => services.some(service => service.id === id));
+}
+
+async function openPicker(request = null) {
+  const version = ++lookupVersion;
+  if (!request) renderPicker([], true);
   const found = await getServices();
+  if (version !== lookupVersion) return;
+  if (found === null) {
+    renderError(networkMessage, request);
+    return;
+  }
   availability = found;
-  if (!visible || busy) return;
-  if (found === null) renderError(networkMessage, 'lookup');
-  else renderPicker(found);
+  if (request && available(request.services, found)) {
+    await startRun(request.services, request.mode);
+  } else {
+    renderPicker(found);
+  }
 }
 
 function makeImage() {
@@ -586,6 +621,8 @@ function renderRun(activeRun = run) {
       box.append(safeText('span', serviceNames[item.service].toUpperCase(), 'result-badge'));
       box.append(safeText('div', '', 'idea-spinner'));
       box.append(safeText('h2', 'Finding the idea...'));
+      const style = styles.find(style => style.id === activeRun.mode);
+      box.append(safeText('p', 'Reading your drawing and shaping ' + style.subject + '.', 'idea-copy'));
       const progress = safeText('div', '', 'idea-progress');
       progress.append(safeText('div', '', 'idea-progress-fill'));
       box.append(progress);
@@ -599,12 +636,13 @@ function renderRun(activeRun = run) {
       renderResultInto(body, item.result, item.service, activeRun.mode);
     }
     else {
-      renderError(item.message, 'request');
+      renderError(item.message, activeRun);
       return;
     }
     footer([actionButton('Try another style', 'picker', 'idea-secondary'), actionButton('Close', 'close', 'idea-text-button')]);
     return;
   }
+  retryRequest = activeRun;
   panel.dataset.state = 'multi';
   const allName = activeRun.services.length === 3 ? 'All three' : 'Both';
   $('panelTitle').textContent = allName + ' results';
@@ -640,7 +678,7 @@ async function startRun(ids, mode) {
   if (busy) return;
   const image = makeImage();
   if (!image) {
-    renderError("There's nothing on the board yet. Draw something first, then try again.", 'empty', true);
+    renderError("There's nothing on the board yet. Draw something first, then try again.", null, true);
     return;
   }
   busy = true;
@@ -691,26 +729,7 @@ async function handleAction(action) {
     return;
   }
   if (action === 'retry') {
-    if (busy) return;
-    if (errorSource === 'lookup') {
-      await openPicker();
-      return;
-    }
-    const oldRun = run;
-    const oldIds = oldRun?.services.slice() || [];
-    const mode = oldRun?.mode || selectedMode;
-    const found = await getServices();
-    availability = found;
-    if (found === null) {
-      renderError(networkMessage, 'lookup');
-      return;
-    }
-    if (!oldIds.length || oldIds.some(id => !found.some(service => service.id === id))) {
-      selectedServices = [];
-      await openPicker();
-      return;
-    }
-    await startRun(oldIds, mode);
+    if (!busy) await openPicker(retryRequest);
     return;
   }
   if (action === 'send') {
@@ -719,18 +738,17 @@ async function handleAction(action) {
       renderError('No AI key is set up on the server. Ask the person who runs this whiteboard to add one.');
       return;
     }
-    const ids = selectedServices.length ? selectedServices.slice() : [availability[0].id];
-    if (ids.some(id => !availability.some(service => service.id === id))) {
-      selectedServices = [];
+    if (!available(selectedServices, availability)) {
       await openPicker();
       return;
     }
-    await startRun(ids, selectedMode);
+    await startRun(selectedServices, selectedMode);
   }
 }
 
 onPress('ideaButton', () => {
   if (busy || run?.items.some(item => item.status === 'ready')) {
+    lookupVersion++;
     show();
     renderRun(run);
   } else {
