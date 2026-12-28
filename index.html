@@ -35,6 +35,7 @@
   .idea-body { padding-top:22px; }
   .provider-note { font-size:11px; color:#888; margin-top:-2px; }
   .provider-options { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:5px; margin-top:7px; }
+  .provider-options:has(:nth-child(4)) { grid-auto-flow:row; grid-template-columns:repeat(4,minmax(0,1fr)); }
   .provider { padding:7px 9px; border:1px solid #d9dade; border-radius:8px; color:#525761; background:white; font-size:12px; cursor:pointer; }
   .provider[data-service=pair] { grid-column:1 / -1; }
   .provider.selected { background:#f1f3f5; border-color:#465164; color:#202733; box-shadow:0 0 0 1px #465164 inset; }
@@ -84,8 +85,9 @@
   #tools { display:contents; }
   @media(min-width:601px) { body:has(#ideaPanel.open) #toolbar { left:calc((100% - 390px)/2); max-width:calc(100% - 410px); } }
   @media(max-width:600px) {
-    .provider-options:has(:nth-child(4)) { grid-auto-flow:row; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .provider-options:has(:nth-child(4)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
     #toolbar {
+      pointer-events:none;
       top:8px;
       left:8px;
       right:8px;
@@ -97,6 +99,7 @@
       box-shadow:none;
       gap:8px;
     }
+    #toolbar > * { pointer-events:auto; }
     #tools {
       display:flex;
       flex-wrap:wrap;
@@ -361,6 +364,7 @@ const panel = $('ideaPanel');
 const body = $('ideaBody');
 const timeoutOverride = Number(new URLSearchParams(location.search).get('ideaTimeoutMs')) || 90000;
 const networkMessage = "The whiteboard server can't be reached right now. Check the server connection and try again.";
+const checkingServices = 'Checking which AI services are available…';
 
 function safeText(tag, value, cls) {
   const el = document.createElement(tag);
@@ -438,6 +442,7 @@ function footer(buttons, modifier = '') {
 }
 
 function renderError(message, request = null, empty = false) {
+  $('panelTitle').textContent = 'Turn this into an idea';
   retryRequest = request;
   panel.dataset.state = empty ? 'empty' : 'error';
   body.replaceChildren();
@@ -470,7 +475,7 @@ function renderPicker(services, loading = false) {
   body.append(safeText('h2', 'What should this become?'));
   const provider = safeText('div', '', 'provider-pick');
   provider.append(safeText('div', 'AI SERVICE', 'idea-eyebrow'));
-  provider.append(safeText('div', loading ? 'Checking which AI services are available…' : 'Available on this server', 'provider-note'));
+  provider.append(safeText('div', loading ? checkingServices : 'Available on this server', 'provider-note'));
   if (!loading) {
     const options = safeText('div', '', 'provider-options');
     for (const service of ready) {
@@ -521,7 +526,7 @@ async function openPicker(request = null) {
     return;
   }
   availability = found;
-  if (request && available(request.services, found)) {
+  if (request?.services.length && available(request.services, found)) {
     await startRun(request.services, request.mode);
   } else {
     renderPicker(found);
@@ -729,13 +734,18 @@ async function handleAction(action) {
     return;
   }
   if (action === 'retry') {
-    if (!busy) await openPicker(retryRequest);
+    if (busy) return;
+    const retry = body.querySelector('[data-action=retry]');
+    retry.disabled = true;
+    retry.textContent = checkingServices;
+    await openPicker(retryRequest);
     return;
   }
   if (action === 'send') {
     if (busy) return;
     if (!availability.length) {
-      renderError('No AI key is set up on the server. Ask the person who runs this whiteboard to add one.');
+      renderError('No AI key is set up on the server. Ask the person who runs this whiteboard to add one.',
+        { services: selectedServices.slice(), mode: selectedMode });
       return;
     }
     if (!available(selectedServices, availability)) {
