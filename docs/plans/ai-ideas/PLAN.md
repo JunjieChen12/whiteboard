@@ -10,8 +10,7 @@ created: 2026-12-28
 
 ## Open Questions
 
-### Q2: Agree the mockups
-- **Context:** The button, kind-of-idea picker and side panel are new things you see, on phone and computer.
+None.
 
 ## Watch List
 
@@ -30,6 +29,8 @@ Append-only. A reversal is a new entry superseding the old, never an edit.
 | 4 | The server calls the AI with Python's standard library, adding no new packages | Server has no AI SDK and no requirements file (MAP.md); one HTTPS request needs nothing more | defaulted |
 | 5 | One idea per press; pressing again replaces the panel's content | Chatting back and forth is out of scope (IDEA.md Not doing) | defaulted |
 | 6 | Support all three AI services: Claude (Anthropic), ChatGPT (OpenAI) and Gemini (Google). Each is available when its key is set on the server. In the page you pick one service, or "All three" (shown when more than one is set up), which asks every available service and shows their ideas one after another in the panel | User typed on the service card: "make it for all three platforms. so Users can choose or have all three" (card 297df44a) | user |
+| 7 | Mockups agreed: the 18 files in the Spec's Mockups table, in that order (gallery version gv-5b595eff-bc09-4722-a3e0-398e85a97ea6, question bff0da7a-6acc-49be-bf26-daddd0705336, group ga-07c7a9c2-7f6c-4592-87e7-1d4b79afba22). The designer's later v3 pass was not part of the agreed set | User pressed Approve these on the mockup card | user |
+| 8 | "All three" asks the services one after another in the order Claude, ChatGPT, Gemini, not at the same time | The agreed All three mockups show this ("Starts after ChatGPT finishes"); it also keeps one press from firing several paid calls at once | defaulted |
 
 ## Spec
 
@@ -66,7 +67,7 @@ Builds on the merged infinite board (`index.html`, `main.py`, `test_main.py`; se
   - Body over 8 MB → 413 `{"error":"too_big","message":"The drawing is too big to send."}`.
   - Not JSON, unknown service or mode, image missing, not base64, or not starting with the PNG signature → 400 `{"error":"bad_request","message":...}`.
   - Otherwise call `ideas.ask`: success → 200 `{"service","text"}`; `IdeaError` → `{"error": kind, "message"}` with status `not_set_up` 503, `rejected` 502, `busy` 429, `unreachable` 504, `ai_error` 502.
-- Static files keep working as now. The server stays `ThreadingHTTPServer`, so "All three" requests run at the same time.
+- Static files keep working as now.
 
 ### Page: `index.html`
 
@@ -75,10 +76,35 @@ Look and layout follow the agreed mockups (Mockups table below).
 - Default kind: Product idea. Default service: the first ready one. Choices last until the page reloads.
 - The picture: every stroke, drawn onto a separate canvas at its board position — eraser strokes erase only drawn strokes there — then put onto white, framed by the strokes' bounding box (including half each stroke's size) plus a 32-unit margin, scaled so the long edge is at most 1568 px and never more than 2× board size. Sent as PNG. It does not depend on the current pan or zoom.
 - Nothing drawn (no strokes, or only eraser strokes) → the "Draw something first" error, with no request.
-- Pressing the button opens the panel in its thinking state and disables the button until every request finishes. One service: one result. "All three": one request per ready service in parallel; the panel shows one section per service, labelled with its name, each moving independently from thinking to its result or its own error.
+- Pressing the button opens the panel in its thinking state and disables the button until every request finishes. One service: one result. "All three": one request per ready service, one after another in the order Claude, ChatGPT, Gemini; the panel shows one section per service, labelled with its name, each showing waiting ("next"), thinking, its result or its own error, as in the All three mockups. One failing does not stop the next.
 - Answer text is shown as plain text with line breaks kept (set as text, never as HTML).
 - Error messages come from the server's `message`; a failed fetch (server down) shows "Couldn't reach the whiteboard server."
 - Pressing again replaces the panel content. Closing the panel leaves the board as it was. Drawing, pan, zoom and the existing tools keep working as now with the panel closed.
+
+### Mockups
+
+Agreed set (Decision 7), in order. The build matches these for layout, wording and states.
+
+| # | File | Screen / state | Size |
+|---|------|----------------|------|
+| 1 | `docs/plans/ai-ideas/artifacts/mockup-desktop-closed-v2.html` | Desktop board — closed | 1280×800 |
+| 2 | `docs/plans/ai-ideas/artifacts/mockup-desktop-picker-v2.html` | Desktop board — service and idea style picker | 1280×800 |
+| 3 | `docs/plans/ai-ideas/artifacts/mockup-desktop-thinking-v2.html` | Desktop board — Claude thinking | 1280×800 |
+| 4 | `docs/plans/ai-ideas/artifacts/mockup-desktop-result-v2.html` | Desktop board — Claude product idea result | 1280×800 |
+| 5 | `docs/plans/ai-ideas/artifacts/mockup-desktop-error-key-v2.html` | Desktop board — no AI key error | 1280×800 |
+| 6 | `docs/plans/ai-ideas/artifacts/mockup-desktop-error-network-v2.html` | Desktop board — AI unreachable error | 1280×800 |
+| 7 | `docs/plans/ai-ideas/artifacts/mockup-desktop-error-empty-v2.html` | Desktop board — nothing drawn error | 1280×800 |
+| 8 | `docs/plans/ai-ideas/artifacts/mockup-phone-closed-v2.html` | Phone board — closed | 390×844 |
+| 9 | `docs/plans/ai-ideas/artifacts/mockup-phone-picker-v2.html` | Phone board — service and idea style picker | 390×844 |
+| 10 | `docs/plans/ai-ideas/artifacts/mockup-phone-thinking-v2.html` | Phone board — Claude thinking | 390×844 |
+| 11 | `docs/plans/ai-ideas/artifacts/mockup-phone-result-v2.html` | Phone board — Claude product idea result | 390×844 |
+| 12 | `docs/plans/ai-ideas/artifacts/mockup-phone-error-key-v2.html` | Phone board — no AI key error | 390×844 |
+| 13 | `docs/plans/ai-ideas/artifacts/mockup-phone-error-network-v2.html` | Phone board — AI unreachable error | 390×844 |
+| 14 | `docs/plans/ai-ideas/artifacts/mockup-phone-error-empty-v2.html` | Phone board — nothing drawn error | 390×844 |
+| 15 | `docs/plans/ai-ideas/artifacts/mockup-desktop-all-three-thinking-v2.html` | Desktop board — All three sequential progress | 1280×800 |
+| 16 | `docs/plans/ai-ideas/artifacts/mockup-desktop-all-three-result-v2.html` | Desktop board — All three mixed results | 1280×800 |
+| 17 | `docs/plans/ai-ideas/artifacts/mockup-phone-all-three-thinking-v2.html` | Phone board — All three sequential progress | 390×844 |
+| 18 | `docs/plans/ai-ideas/artifacts/mockup-phone-all-three-result-v2.html` | Phone board — All three mixed results | 390×844 |
 
 ### Not doing (this round)
 
@@ -89,7 +115,7 @@ See IDEA.md Not doing, plus: no streaming of the answer, no cancel button, no re
 - `python3 -m unittest test_main test_ideas` passes.
 - New `test_ideas.py` (urlopen replaced by a fake): for each service, the request URL, headers and body shape, including the key header and the image; answer extraction from a sample response; missing key raises `not_set_up` with no network call; 401, 429, other HTTP error, timeout and empty answer map to the right kind and message; no message contains the key; each mode's instruction contains its own text.
 - `test_main.py` extended (server on port 0, `ideas.ask` replaced): `/api/services` lists three services with `ready` and no key-like field; `/api/idea` returns 400 for each bad input above, 413 over 8 MB, 503 `not_set_up` when no key is set, 200 with the text on success, and the right status for each `IdeaError` kind; `GET /` still serves the board.
-- Browser (Playwright, Chromium, desktop 1280×800 and phone 390×844 touch), server started with `ideas.ask` and `ideas.services` replaced by fakes (e.g. `python3 -c` importing `main` and `ideas`): picker shows only ready services and "All three" rules; empty board shows "Draw something first" without a request; a drawing sends one PNG whose bounds cover all strokes regardless of pan/zoom; thinking → result; "All three" with one fake failing shows two results and one error; server stopped shows the server error; closed panel leaves drawing working; screens match the agreed mockups.
+- Browser (Playwright, Chromium, desktop 1280×800 and phone 390×844 touch), server started with `ideas.ask` and `ideas.services` replaced by fakes (e.g. `python3 -c` importing `main` and `ideas`): picker shows only ready services and "All three" rules; empty board shows "Draw something first" without a request; a drawing sends one PNG whose bounds cover all strokes regardless of pan/zoom; thinking → result; "All three" with one fake failing asks them in order and shows two results and one error; server stopped shows the server error; closed panel leaves drawing working; screens match the agreed mockups.
 
 ## Deferred
 
